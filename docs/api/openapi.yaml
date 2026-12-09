@@ -1,0 +1,23 @@
+openapi: 3.1.0
+info:
+  title: Assistant touristique Île-de-France
+  version: 0.1.0
+  description: Contrat initial de l'API. Les routes sont exposées par FastAPI.
+paths:
+  /health:
+    get:
+      summary: Vérifier la disponibilité de l'API
+      operationId: getHealth
+      responses:
+        "200":
+          description: API disponible
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    const: ok
+                required:
+                  - status

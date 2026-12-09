@@ -1,0 +1,1 @@
+"""Composants transverses du backend."""

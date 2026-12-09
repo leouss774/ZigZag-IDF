@@ -1,0 +1,1 @@
+"""Client de données météorologiques."""

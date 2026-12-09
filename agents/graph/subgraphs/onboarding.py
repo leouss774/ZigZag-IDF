@@ -1,0 +1,1 @@
+"""Sous-graphe d'onboarding."""
