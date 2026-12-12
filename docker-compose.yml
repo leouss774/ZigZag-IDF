@@ -1,6 +1,8 @@
 services:
   postgres:
-    image: postgis/postgis:16-3.4
+    build:
+      context: .
+      dockerfile: docker/postgres.Dockerfile
     environment:
       POSTGRES_DB: zigzag
       POSTGRES_USER: zigzag
@@ -9,6 +11,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init_postgres.sql:/docker-entrypoint-initdb.d/01-extensions.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U zigzag -d zigzag"]
       interval: 5s
@@ -27,14 +30,37 @@ services:
       timeout: 3s
       retries: 10
 
-  api:
-    image: python:3.11-slim
-    working_dir: /app
-    command: sh -c "pip install --no-cache-dir -e '.[dev]' && uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload"
+  db-init:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    command: sh -c "alembic upgrade head && python -m scripts.ingest_all --seed"
     volumes:
       - .:/app
     env_file:
       - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://zigzag:zigzag@postgres:5432/zigzag
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    command: uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://zigzag:zigzag@postgres:5432/zigzag
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "8000:8000"
     depends_on:
@@ -42,6 +68,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:
