@@ -102,7 +102,10 @@ The exact minimum evidence requirements and archetype thresholds still need to b
   - **Relaxed Wanderer** — contemplation + comfort.
   - **Social Explorer** — exploration + sociability.
   - **Sociable Adventurer** — novelty seeking + sociability.
-- Set numerical thresholds and validate the catalogue with synthetic profiles; no thresholds have been agreed yet.
+- Initial synthetic-validation thresholds: each trait in a pair must have a score of at least `0.5` and confidence of at least `0.5`; the pair's mean score must be at least `0.65`.
+- Rank eligible archetypes by pair score. Assign a primary archetype only when it leads the runner-up by at least `0.1`; if the margin is below `0.1`, treat the result as ambiguous and assign none.
+- Assign an optional secondary archetype when the primary-to-runner-up margin is between `0.1` and `0.15`, inclusive.
+- These are provisional v1 thresholds validated against synthetic profiles only; revisit them with real user feedback before treating them as empirically established.
 
 ## 4. Profile updates and ownership
 
@@ -190,6 +193,8 @@ The first implementation should be checked against these cases:
 - Unanswered questions are excluded from scoring.
 - Trait scores match the mean of their mapped, normalized answers.
 - Insufficient evidence leaves a trait unknown or provisional and does not force an archetype.
+- Neutral, incomplete, low-confidence, and tied archetype profiles do not receive a forced label.
+- A clear dominant archetype is assigned, and a close but sufficiently distinct runner-up may be secondary.
 - Affinity uses only known traits and uses each POI's strongest mapping per trait.
 - Trait confidence and POI mapping strength affect affinity as specified; hard constraints filter before affinity is calculated.
 - No personalized affinity is returned when there are no known, mapped traits.
