@@ -1,3 +1,3 @@
 # Enrichissement
 
-Annotation des POI avec des traits et des tags utiles à la recherche.
+Annotate POIs with traits and tags useful for discovery and ranking.

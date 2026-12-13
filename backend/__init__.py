@@ -1,1 +1,1 @@
-"""Application backend."""
+"""Backend application package."""

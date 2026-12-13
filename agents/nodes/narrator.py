@@ -1,1 +1,1 @@
-"""Agent de narration du résultat."""
+"""Itinerary narration agent."""

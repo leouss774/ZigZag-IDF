@@ -1,1 +1,1 @@
-"""Métriques d'évaluation de la qualité des agents."""
+"""Metrics for evaluating agent quality."""

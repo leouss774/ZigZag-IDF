@@ -1,1 +1,1 @@
-"""Orchestrateur des sous-graphes."""
+"""Subgraph orchestrator."""

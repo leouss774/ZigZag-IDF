@@ -1,1 +1,1 @@
-"""Routes de configuration des sorties."""
+"""Trip configuration routes."""

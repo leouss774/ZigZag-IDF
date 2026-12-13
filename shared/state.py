@@ -1,8 +1,16 @@
-from typing import Any, TypedDict
+from typing import Any, Literal, TypedDict
+
+
+class SwipeFeedbackState(TypedDict):
+    direction: Literal["positive", "negative"]
+    poi_tags: list[str]
 
 
 class TripState(TypedDict, total=False):
     profile: dict[str, Any]
+    questionnaire_baseline: dict[str, dict[str, float]]
+    active_swipe_feedback: dict[str, SwipeFeedbackState]
+    profile_updates: dict[str, dict[str, float]]
     trip_config: dict[str, Any]
     pois: list[dict[str, Any]]
     cards: list[dict[str, Any]]

@@ -1,3 +1,3 @@
 # Scripts
 
-Utilitaires de développement, de seed et de gestion de la base.
+Development utilities for seeding and database management.

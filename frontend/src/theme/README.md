@@ -1,3 +1,3 @@
-# Thème
+# Theme
 
-Tokens et configuration visuelle du frontend.
+Frontend design tokens and visual configuration.

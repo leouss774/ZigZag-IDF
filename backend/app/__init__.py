@@ -1,1 +1,1 @@
-"""Application FastAPI."""
+"""FastAPI application package."""

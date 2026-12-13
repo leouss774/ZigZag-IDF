@@ -1,1 +1,1 @@
-"""Sous-graphes métier."""
+"""Domain subgraphs."""

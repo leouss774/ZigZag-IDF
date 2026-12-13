@@ -1,3 +1,3 @@
 # Ingestion
 
-Pipelines d'import des sources de données autorisées.
+Import pipelines for approved data sources.
