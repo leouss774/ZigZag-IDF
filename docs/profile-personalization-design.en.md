@@ -32,27 +32,39 @@ The initial vocabulary contains six traits:
 
 These are shared profile dimensions, not activity categories. Specific interests such as food, museums, or nature should remain distinguishable from a person's general discovery preferences.
 
-## 2. Archetypes
-
-- The trait vector is the source of truth; an archetype is only a human-readable summary.
-- Store an optional primary archetype and an optional secondary archetype.
-- Derive archetypes deterministically from the traits using an explicit rule table, not clustering or an LLM.
-- Do not assign an archetype when the profile is too incomplete or its strongest traits are not sufficiently distinct.
-- Ranking can use available trait scores even when no archetype has been assigned.
-- Archetype identifiers and definitions belong in a shared catalogue; descriptions shown to users are maintained separately from profile data.
-- Set numerical thresholds and finalize names after testing synthetic profiles; no thresholds have been agreed yet.
-
-## 3. Questionnaire and scoring
+## 2. Questionnaire and scoring
 
 ### Questionnaire format
 
-Use a hybrid questionnaire with adjective-based questions and approximately **6–8 short scenarios**. Each question maps explicitly to one or more of the six traits. Aim for at least two indicators per trait so that one answer does not determine a trait on its own.
+Use a hybrid questionnaire with six adjective-based statements and eight short scenarios. Each answer uses the same five-point scale. Questions are explicitly mapped to one or more traits, with at least two indicators per trait when the adjective and scenario items are combined.
 
 Archetypes are calculated from answers; users are not asked to select an archetype directly.
 
-### Answer scale
+### Adjective-based statements
 
-Use a consistent five-point scale:
+1. **Exploration:** “I enjoy discovering neighbourhoods and places I don't know.”
+2. **Sociability:** “I enjoy lively activities that I can share with other people.”
+3. **Contemplation:** “I prefer taking my time rather than visiting as many places as possible.”
+4. **Aesthetic sensitivity:** “Architecture, art, or beautiful scenery influences my choices.”
+5. **Novelty seeking:** “I enjoy trying original or unusual experiences.”
+6. **Comfort:** “I prefer activities that are easy to access and not too tiring.”
+
+### Scenario questions
+
+Rate how appealing each scenario would be:
+
+| # | Scenario | Mapped traits |
+|---|---|---|
+| 1 | Explore an unfamiliar neighbourhood freely, without a set route. | Exploration, novelty seeking |
+| 2 | Visit an unusual place that is little known to tourists. | Novelty seeking, exploration |
+| 3 | Take time to observe the architecture of a monument. | Aesthetic sensitivity, contemplation |
+| 4 | Take part in a lively activity with other visitors. | Sociability |
+| 5 | Take a break in a park instead of adding another visit to the schedule. | Contemplation, comfort |
+| 6 | Discover an original exhibition or artistic activity. | Aesthetic sensitivity, novelty seeking |
+| 7 | Share a tasting or workshop with a small group. | Sociability, novelty seeking |
+| 8 | Choose an outing with beautiful scenery, little walking, and breaks. | Aesthetic sensitivity, comfort, contemplation |
+
+### Answer scale
 
 | Answer | Meaning | Normalized score |
 |---|---|---:|
@@ -70,10 +82,27 @@ A skipped or unanswered question remains missing; it is not treated as a neutral
 - For each trait, calculate the arithmetic mean of the normalized answers from questions mapped to that trait.
 - Do not use an LLM to calculate trait scores.
 - If no relevant question has been answered, leave the trait unknown. If only limited evidence is available, retain a provisional score with low confidence rather than inventing certainty.
-- Initially, calculate confidence using a simple response-coverage rule: more answered questions mapped to a trait means higher confidence.
+- Calculate questionnaire confidence as `answered mapped questions / total mapped questions` for that trait.
 - Do not adjust confidence for contradictory answers in the first version.
 
-The exact coverage-to-confidence function and minimum evidence thresholds still need to be chosen and tested.
+The exact minimum evidence requirements and archetype thresholds still need to be chosen and tested with synthetic profiles.
+
+## 3. Archetypes
+
+- The trait vector is the source of truth; an archetype is only a human-readable summary.
+- Store an optional primary archetype and an optional secondary archetype.
+- Derive archetypes deterministically from the traits using an explicit rule table, not clustering or an LLM.
+- Do not assign an archetype when the profile is too incomplete or its strongest traits are not sufficiently distinct.
+- Score each archetype from its associated pair of traits, rank the eligible archetypes, and assign the highest-scoring one as primary; a secondary archetype is optional.
+- Ranking can use available trait scores even when no archetype has been assigned.
+- Archetype identifiers and definitions belong in a shared catalogue; descriptions shown to users are maintained separately from profile data.
+- The initial proposed catalogue is:
+  - **Curious Explorer** — exploration + novelty seeking.
+  - **Contemplative Aesthete** — aesthetic sensitivity + contemplation.
+  - **Relaxed Wanderer** — contemplation + comfort.
+  - **Social Explorer** — exploration + sociability.
+  - **Sociable Adventurer** — novelty seeking + sociability.
+- Set numerical thresholds and validate the catalogue with synthetic profiles; no thresholds have been agreed yet.
 
 ## 4. Profile updates and ownership
 
@@ -90,8 +119,11 @@ The exact coverage-to-confidence function and minimum evidence thresholds still 
 - A pass without an explicit positive or negative choice does not update the profile.
 - A swipe changes traits only when the POI has explicit, agreed mappings between its features and profile traits.
 - If those mappings are unavailable, record the feedback for that POI without inferring a personality trait.
+- If a mapped trait has no score yet, record the feedback without creating an initial score.
 - A negative swipe is evidence of a weaker preference, not a hard exclusion.
 - Never infer strict constraints, such as allergies or accessibility requirements, from swipe behaviour.
+- For an existing mapped score, a positive or negative signal applies a small bounded adjustment; keep the score in `[0, 1]`.
+- Swipe adjustments do not change questionnaire confidence in the first version; that confidence measures questionnaire response coverage.
 
 The POI feature-to-trait mapping must be agreed with Dev B. The update size, decay, and handling of repeated feedback remain to be defined and validated; no specific formula has been selected.
 
