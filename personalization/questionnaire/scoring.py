@@ -1,9 +1,8 @@
 from collections.abc import Mapping
 
+from personalization.questionnaire.questions import QUESTIONNAIRE
 from shared.constants import Trait
 from shared.schemas.profile import TraitEstimate
-
-from personalization.questionnaire.questions import QUESTIONNAIRE
 
 _QUESTION_BY_ID = {question.question_id: question for question in QUESTIONNAIRE}
 _QUESTION_COUNT_BY_TRAIT = {
