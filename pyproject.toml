@@ -30,7 +30,7 @@ where = ["."]
 include = ["agents*", "backend*", "evaluation*", "optimization*", "personalization*", "shared*"]
 
 [tool.pytest.ini_options]
-testpaths = ["backend/tests", "optimization/tests"]
+testpaths = ["backend/tests", "optimization/tests", "personalization/tests"]
 
 [tool.ruff]
 line-length = 100

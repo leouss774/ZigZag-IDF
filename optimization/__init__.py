@@ -1,1 +1,1 @@
-"""Solveur d'itinéraire indépendant des LLM."""
+"""Itinerary solver independent of LLMs."""

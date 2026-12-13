@@ -1,1 +1,1 @@
-"""Client du service de transport Île-de-France Mobilités."""
+"""Île-de-France Mobilités transport service client."""

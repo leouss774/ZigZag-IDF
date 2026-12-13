@@ -1,1 +1,1 @@
-"""Définition et attribution des archétypes."""
+"""Archetype definitions and assignment."""

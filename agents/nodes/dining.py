@@ -1,1 +1,1 @@
-"""Agent de recherche de restauration."""
+"""Dining discovery agent."""

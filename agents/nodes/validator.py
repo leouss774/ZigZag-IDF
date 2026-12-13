@@ -1,1 +1,1 @@
-"""Agent de validation des plans."""
+"""Itinerary validation agent."""

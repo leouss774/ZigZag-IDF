@@ -1,1 +1,1 @@
-"""Agent de profilage."""
+"""User profiling agent."""

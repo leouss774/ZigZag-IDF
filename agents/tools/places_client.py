@@ -1,1 +1,1 @@
-"""Client de recherche de lieux."""
+"""POI search client."""

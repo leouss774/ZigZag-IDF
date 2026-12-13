@@ -1,1 +1,1 @@
-"""Point de composition du graphe principal."""
+"""Composition entry point for the main graph."""

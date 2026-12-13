@@ -1,3 +1,3 @@
-# Questionnaire
+# User Preference Questionnaire
 
-Adjectifs, scénarios et règles de scoring du questionnaire de profilage.
+Question statements, scenarios, and deterministic profile-scoring rules are defined in this package.

@@ -1,1 +1,1 @@
-"""Agent de composition des cartes de découverte."""
+"""Discovery card composition agent."""

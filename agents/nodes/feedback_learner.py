@@ -1,1 +1,1 @@
-"""Agent d'apprentissage à partir des retours."""
+"""User feedback learning agent."""

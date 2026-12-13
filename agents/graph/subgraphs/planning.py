@@ -1,1 +1,1 @@
-"""Sous-graphe de planification."""
+"""Itinerary planning subgraph."""

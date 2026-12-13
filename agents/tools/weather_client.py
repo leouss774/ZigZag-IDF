@@ -1,1 +1,1 @@
-"""Client de données météorologiques."""
+"""Weather data client."""

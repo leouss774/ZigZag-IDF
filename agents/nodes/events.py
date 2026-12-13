@@ -1,1 +1,1 @@
-"""Agent de recherche d'événements."""
+"""Event discovery agent."""

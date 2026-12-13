@@ -1,3 +1,3 @@
-# Migrations
+# Database Migrations
 
-Les migrations Alembic seront ajoutées ici lorsque le schéma initial de la base sera défini.
+Add Alembic migrations here once the initial database schema has been defined.

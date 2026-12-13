@@ -1,1 +1,1 @@
-"""Sous-graphe de configuration d'une sortie."""
+"""Trip setup subgraph."""

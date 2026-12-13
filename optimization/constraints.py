@@ -1,1 +1,1 @@
-"""Contraintes du solveur d'itinéraire."""
+"""Itinerary solver constraints."""

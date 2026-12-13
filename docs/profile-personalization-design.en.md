@@ -32,27 +32,39 @@ The initial vocabulary contains six traits:
 
 These are shared profile dimensions, not activity categories. Specific interests such as food, museums, or nature should remain distinguishable from a person's general discovery preferences.
 
-## 2. Archetypes
-
-- The trait vector is the source of truth; an archetype is only a human-readable summary.
-- Store an optional primary archetype and an optional secondary archetype.
-- Derive archetypes deterministically from the traits using an explicit rule table, not clustering or an LLM.
-- Do not assign an archetype when the profile is too incomplete or its strongest traits are not sufficiently distinct.
-- Ranking can use available trait scores even when no archetype has been assigned.
-- Archetype identifiers and definitions belong in a shared catalogue; descriptions shown to users are maintained separately from profile data.
-- Set numerical thresholds and finalize names after testing synthetic profiles; no thresholds have been agreed yet.
-
-## 3. Questionnaire and scoring
+## 2. Questionnaire and scoring
 
 ### Questionnaire format
 
-Use a hybrid questionnaire with adjective-based questions and approximately **6–8 short scenarios**. Each question maps explicitly to one or more of the six traits. Aim for at least two indicators per trait so that one answer does not determine a trait on its own.
+Use a hybrid questionnaire with six adjective-based statements and eight short scenarios. Each answer uses the same five-point scale. Questions are explicitly mapped to one or more traits, with at least two indicators per trait when the adjective and scenario items are combined.
 
 Archetypes are calculated from answers; users are not asked to select an archetype directly.
 
-### Answer scale
+### Adjective-based statements
 
-Use a consistent five-point scale:
+1. **Exploration:** “I enjoy discovering neighbourhoods and places I don't know.”
+2. **Sociability:** “I enjoy lively activities that I can share with other people.”
+3. **Contemplation:** “I prefer taking my time rather than visiting as many places as possible.”
+4. **Aesthetic sensitivity:** “Architecture, art, or beautiful scenery influences my choices.”
+5. **Novelty seeking:** “I enjoy trying original or unusual experiences.”
+6. **Comfort:** “I prefer activities that are easy to access and not too tiring.”
+
+### Scenario questions
+
+Rate how appealing each scenario would be:
+
+| # | Scenario | Mapped traits |
+|---|---|---|
+| 1 | Explore an unfamiliar neighbourhood freely, without a set route. | Exploration, novelty seeking |
+| 2 | Visit an unusual place that is little known to tourists. | Novelty seeking, exploration |
+| 3 | Take time to observe the architecture of a monument. | Aesthetic sensitivity, contemplation |
+| 4 | Take part in a lively activity with other visitors. | Sociability |
+| 5 | Take a break in a park instead of adding another visit to the schedule. | Contemplation, comfort |
+| 6 | Discover an original exhibition or artistic activity. | Aesthetic sensitivity, novelty seeking |
+| 7 | Share a tasting or workshop with a small group. | Sociability, novelty seeking |
+| 8 | Choose an outing with beautiful scenery, little walking, and breaks. | Aesthetic sensitivity, comfort, contemplation |
+
+### Answer scale
 
 | Answer | Meaning | Normalized score |
 |---|---|---:|
@@ -70,10 +82,27 @@ A skipped or unanswered question remains missing; it is not treated as a neutral
 - For each trait, calculate the arithmetic mean of the normalized answers from questions mapped to that trait.
 - Do not use an LLM to calculate trait scores.
 - If no relevant question has been answered, leave the trait unknown. If only limited evidence is available, retain a provisional score with low confidence rather than inventing certainty.
-- Initially, calculate confidence using a simple response-coverage rule: more answered questions mapped to a trait means higher confidence.
+- Calculate questionnaire confidence as `answered mapped questions / total mapped questions` for that trait.
 - Do not adjust confidence for contradictory answers in the first version.
 
-The exact coverage-to-confidence function and minimum evidence thresholds still need to be chosen and tested.
+The exact minimum evidence requirements and archetype thresholds still need to be chosen and tested with synthetic profiles.
+
+## 3. Archetypes
+
+- The trait vector is the source of truth; an archetype is only a human-readable summary.
+- Store an optional primary archetype and an optional secondary archetype.
+- Derive archetypes deterministically from the traits using an explicit rule table, not clustering or an LLM.
+- Do not assign an archetype when the profile is too incomplete or its strongest traits are not sufficiently distinct.
+- Score each archetype from its associated pair of traits, rank the eligible archetypes, and assign the highest-scoring one as primary; a secondary archetype is optional.
+- Ranking can use available trait scores even when no archetype has been assigned.
+- Archetype identifiers and definitions belong in a shared catalogue; descriptions shown to users are maintained separately from profile data.
+- The initial proposed catalogue is:
+  - **Curious Explorer** — exploration + novelty seeking.
+  - **Contemplative Aesthete** — aesthetic sensitivity + contemplation.
+  - **Relaxed Wanderer** — contemplation + comfort.
+  - **Social Explorer** — exploration + sociability.
+  - **Sociable Adventurer** — novelty seeking + sociability.
+- Set numerical thresholds and validate the catalogue with synthetic profiles; no thresholds have been agreed yet.
 
 ## 4. Profile updates and ownership
 
@@ -90,12 +119,70 @@ The exact coverage-to-confidence function and minimum evidence thresholds still 
 - A pass without an explicit positive or negative choice does not update the profile.
 - A swipe changes traits only when the POI has explicit, agreed mappings between its features and profile traits.
 - If those mappings are unavailable, record the feedback for that POI without inferring a personality trait.
+- If a mapped trait has no score yet, record the feedback without creating an initial score.
 - A negative swipe is evidence of a weaker preference, not a hard exclusion.
 - Never infer strict constraints, such as allergies or accessibility requirements, from swipe behaviour.
+- For an existing mapped score, a positive or negative signal applies a small bounded adjustment; keep the score in `[0, 1]`.
+- Swipe adjustments do not change questionnaire confidence in the first version; that confidence measures questionnaire response coverage.
 
-The POI feature-to-trait mapping must be agreed with Dev B. The update size, decay, and handling of repeated feedback remain to be defined and validated; no specific formula has been selected.
+The provisional POI mapping must be reviewed with Dev B before implementation.
 
-## 6. Initial validation criteria
+### POI feature tags and shared mapping
+
+- Dev B supplies factual feature tags as part of POI enrichment.
+- Dev A and Dev B share and jointly validate the tag-to-trait mapping; unrecognized tags are ignored for profile learning until approved.
+- A tag may map to multiple traits, with a separate mapping strength from `0` to `1` for each trait. This strength describes the association between a POI feature and a trait, not the user's preference or the POI's overall quality.
+- The initial provisional vocabulary and example strengths are:
+
+| POI feature tag | Trait mappings (strength) |
+|---|---|
+| `less_touristy` | Exploration (0.8), novelty seeking (0.5) |
+| `unusual` | Novelty seeking (0.9), exploration (0.4) |
+| `group_activity` | Sociability (0.9) |
+| `quiet` | Contemplation (0.9) |
+| `art_or_architecture` | Aesthetic sensitivity (0.9) |
+| `scenic` | Aesthetic sensitivity (0.9) |
+| `easy_access` | Comfort (0.9) |
+
+These values are initial examples, not measured truths; validate them with Dev B and adjust them against representative POI data.
+
+### Swipe update rule
+
+- For a known trait with an approved POI mapping, apply one small score adjustment per swipe and trait, scaled by the mapping strength; a positive signal increases the score and a negative signal decreases it.
+- If several tags on one POI map to the same trait, use the strongest mapping for that trait and apply only one adjustment for that swipe.
+- Clamp the resulting score to `[0, 1]`.
+- If the mapped trait has no score, record the feedback but do not initialize a score from the swipe.
+- A pass without an explicit positive or negative choice does not update the profile.
+- Keep one effective feedback per user and POI; a new explicit response replaces the previous response rather than accumulating another adjustment.
+- When a response is replaced, recompute the affected trait from its questionnaire-derived baseline and the currently active feedback records, rather than trying to reverse an approximate prior adjustment.
+- Recompute a known trait by adding the signed, mapping-weighted adjustments for its active POI feedback to its questionnaire baseline, then clamp the result to `[0, 1]`. Each POI contributes at most once per trait.
+- Swipe updates do not change questionnaire confidence in the first version.
+- Do not decay older swipe effects over time in the first version; revisit this only if observed data supports preference drift.
+
+The base adjustment size remains to be defined and validated; no numerical update step has been selected. Repeated feedback must replace the prior effective signal, and technical retries must not apply the same update more than once.
+
+### Proposed calibration method
+
+- Compare candidate base steps such as `0.02`, `0.05`, and `0.1`; these are test candidates, not selected values.
+- Use synthetic profiles with trait scores of `0.2`, `0.5`, and `0.8`, plus a profile with an unknown trait.
+- Test each candidate step with weaker and stronger mapping weights, and apply 1, 3, and 5 positive or negative signals across distinct mapped POIs.
+- Include a case where a user's new response for the same POI replaces the previous opposite response.
+- Select the smallest step that produces a noticeable adaptation without making the profile shift too quickly.
+- Expected results: scores move in the direction of the feedback; stronger mappings have a stronger effect; scores remain within `[0, 1]`; an unknown trait stays unknown; questionnaire confidence does not change; and replacement recomputes from the questionnaire baseline plus active feedback, without stacking the replaced signal.
+
+## 6. Profile-to-POI affinity
+
+- Apply strict constraints as eligibility filters before computing personalized affinity; do not treat them as soft preference scores.
+- Derive each POI's relevance for a trait from the strongest approved tag-to-trait mapping for that trait.
+- Ignore traits that are unknown in the profile.
+- For each known and relevant trait, use `POI trait relevance × profile trait confidence` as its weight, and compute the weighted mean of the profile trait scores.
+- If no known profile trait is mapped to the POI, personalized affinity is unavailable; do not invent a score.
+- If personalization is unavailable, rank eligible POIs by relevance to the trip request and travel efficiency (distance or travel time); do not block recommendations or fabricate profile affinity.
+- Data quality and popularity are not ranking signals in the first version.
+- Use trip relevance as the primary signal and travel efficiency as the secondary signal when candidates have comparable relevance; no arbitrary 50/50 blend is assumed.
+- Keep this initial affinity calculation structured and deterministic rather than asking an LLM to rank the POI. Other ranking criteria may be considered separately.
+
+## 7. Initial validation criteria
 
 The first implementation should be checked against these cases:
 
@@ -103,7 +190,16 @@ The first implementation should be checked against these cases:
 - Unanswered questions are excluded from scoring.
 - Trait scores match the mean of their mapped, normalized answers.
 - Insufficient evidence leaves a trait unknown or provisional and does not force an archetype.
+- Affinity uses only known traits and uses each POI's strongest mapping per trait.
+- Trait confidence and POI mapping strength affect affinity as specified; hard constraints filter before affinity is calculated.
+- No personalized affinity is returned when there are no known, mapped traits.
+- Generic recommendations remain available when personalization is unavailable, without fabricating a profile score.
+- In generic ranking, a less relevant POI does not outrank a more relevant one solely because it is closer; travel efficiency breaks ties or near-ties.
 - Positive and negative swipes affect only explicitly mapped traits.
+- Unknown POI tags are ignored, and a swipe does not initialize an unknown trait score.
+- Multiple tags mapped to one trait produce only one adjustment, using the strongest mapping.
+- Swipe updates are scaled by the mapping strength and keep the resulting score within `[0, 1]`.
+- A new explicit swipe response for the same user and POI replaces the previous response rather than stacking another update.
 - A pass, an unmapped POI, or a negative swipe does not create a hard constraint.
 - Profile updates preserve score and confidence bounds and do not silently overwrite concurrent updates.
 
