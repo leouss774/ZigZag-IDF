@@ -125,9 +125,61 @@ The exact minimum evidence requirements and archetype thresholds still need to b
 - For an existing mapped score, a positive or negative signal applies a small bounded adjustment; keep the score in `[0, 1]`.
 - Swipe adjustments do not change questionnaire confidence in the first version; that confidence measures questionnaire response coverage.
 
-The POI feature-to-trait mapping must be agreed with Dev B. The update size, decay, and handling of repeated feedback remain to be defined and validated; no specific formula has been selected.
+The provisional POI mapping must be reviewed with Dev B before implementation.
 
-## 6. Initial validation criteria
+### POI feature tags and shared mapping
+
+- Dev B supplies factual feature tags as part of POI enrichment.
+- Dev A and Dev B share and jointly validate the tag-to-trait mapping; unrecognized tags are ignored for profile learning until approved.
+- A tag may map to multiple traits, with a separate mapping strength from `0` to `1` for each trait. This strength describes the association between a POI feature and a trait, not the user's preference or the POI's overall quality.
+- The initial provisional vocabulary and example strengths are:
+
+| POI feature tag | Trait mappings (strength) |
+|---|---|
+| `less_touristy` | Exploration (0.8), novelty seeking (0.5) |
+| `unusual` | Novelty seeking (0.9), exploration (0.4) |
+| `group_activity` | Sociability (0.9) |
+| `quiet` | Contemplation (0.9) |
+| `art_or_architecture` | Aesthetic sensitivity (0.9) |
+| `scenic` | Aesthetic sensitivity (0.9) |
+| `easy_access` | Comfort (0.9) |
+
+These values are initial examples, not measured truths; validate them with Dev B and adjust them against representative POI data.
+
+### Swipe update rule
+
+- For a known trait with an approved POI mapping, apply one small score adjustment per swipe and trait, scaled by the mapping strength; a positive signal increases the score and a negative signal decreases it.
+- If several tags on one POI map to the same trait, use the strongest mapping for that trait and apply only one adjustment for that swipe.
+- Clamp the resulting score to `[0, 1]`.
+- If the mapped trait has no score, record the feedback but do not initialize a score from the swipe.
+- A pass without an explicit positive or negative choice does not update the profile.
+- Keep one effective feedback per user and POI; a new explicit response replaces the previous response rather than accumulating another adjustment.
+- When a response is replaced, recompute the affected trait from its questionnaire-derived baseline and the currently active feedback records, rather than trying to reverse an approximate prior adjustment.
+- Recompute a known trait by adding the signed, mapping-weighted adjustments for its active POI feedback to its questionnaire baseline, then clamp the result to `[0, 1]`. Each POI contributes at most once per trait.
+- Swipe updates do not change questionnaire confidence in the first version.
+- Do not decay older swipe effects over time in the first version; revisit this only if observed data supports preference drift.
+
+The base adjustment size remains to be defined and validated; no numerical update step has been selected. Repeated feedback must replace the prior effective signal, and technical retries must not apply the same update more than once.
+
+### Proposed calibration method
+
+- Compare candidate base steps such as `0.02`, `0.05`, and `0.1`; these are test candidates, not selected values.
+- Use synthetic profiles with trait scores of `0.2`, `0.5`, and `0.8`, plus a profile with an unknown trait.
+- Test each candidate step with weaker and stronger mapping weights, and apply 1, 3, and 5 positive or negative signals across distinct mapped POIs.
+- Include a case where a user's new response for the same POI replaces the previous opposite response.
+- Select the smallest step that produces a noticeable adaptation without making the profile shift too quickly.
+- Expected results: scores move in the direction of the feedback; stronger mappings have a stronger effect; scores remain within `[0, 1]`; an unknown trait stays unknown; questionnaire confidence does not change; and replacement recomputes from the questionnaire baseline plus active feedback, without stacking the replaced signal.
+
+## 6. Profile-to-POI affinity
+
+- Apply strict constraints as eligibility filters before computing personalized affinity; do not treat them as soft preference scores.
+- Derive each POI's relevance for a trait from the strongest approved tag-to-trait mapping for that trait.
+- Ignore traits that are unknown in the profile.
+- For each known and relevant trait, use `POI trait relevance × profile trait confidence` as its weight, and compute the weighted mean of the profile trait scores.
+- If no known profile trait is mapped to the POI, personalized affinity is unavailable; do not invent a score.
+- Keep this initial affinity calculation structured and deterministic rather than asking an LLM to rank the POI. Other ranking criteria may be considered separately.
+
+## 7. Initial validation criteria
 
 The first implementation should be checked against these cases:
 
@@ -135,7 +187,14 @@ The first implementation should be checked against these cases:
 - Unanswered questions are excluded from scoring.
 - Trait scores match the mean of their mapped, normalized answers.
 - Insufficient evidence leaves a trait unknown or provisional and does not force an archetype.
+- Affinity uses only known traits and uses each POI's strongest mapping per trait.
+- Trait confidence and POI mapping strength affect affinity as specified; hard constraints filter before affinity is calculated.
+- No personalized affinity is returned when there are no known, mapped traits.
 - Positive and negative swipes affect only explicitly mapped traits.
+- Unknown POI tags are ignored, and a swipe does not initialize an unknown trait score.
+- Multiple tags mapped to one trait produce only one adjustment, using the strongest mapping.
+- Swipe updates are scaled by the mapping strength and keep the resulting score within `[0, 1]`.
+- A new explicit swipe response for the same user and POI replaces the previous response rather than stacking another update.
 - A pass, an unmapped POI, or a negative swipe does not create a hard constraint.
 - Profile updates preserve score and confidence bounds and do not silently overwrite concurrent updates.
 
