@@ -1,3 +1,3 @@
-# Scénarios
+# Scenarios
 
-Cas de test de bout en bout pour les parcours multi-agents.
+End-to-end test cases for multi-agent workflows.

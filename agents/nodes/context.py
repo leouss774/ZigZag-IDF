@@ -1,1 +1,1 @@
-"""Agent de collecte du contexte."""
+"""Context gathering agent."""

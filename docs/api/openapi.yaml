@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
-  title: Assistant touristique Île-de-France
+  title: Île-de-France Tourist Assistant
   version: 0.1.0
-  description: Contrat initial de l'API. Les routes sont exposées par FastAPI.
+  description: Initial API contract. Routes are served by FastAPI.
 paths:
   /health:
     get:
-      summary: Vérifier la disponibilité de l'API
+      summary: Check API health
       operationId: getHealth
       responses:
         "200":

@@ -1,3 +1,3 @@
 # Itinerary
 
-Affichage de l'itinéraire et de ses étapes.
+Display the itinerary and its planned steps.

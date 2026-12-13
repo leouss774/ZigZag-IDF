@@ -1,1 +1,1 @@
-"""Orchestration et agents."""
+"""Agent orchestration."""

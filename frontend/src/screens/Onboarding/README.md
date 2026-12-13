@@ -1,3 +1,3 @@
 # Onboarding
 
-Écran d'initialisation du profil.
+User profile setup and preference questionnaire screens.

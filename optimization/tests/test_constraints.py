@@ -1,1 +1,1 @@
-"""Tests des contraintes du solveur."""
+"""Tests for solver constraints."""

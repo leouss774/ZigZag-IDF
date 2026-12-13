@@ -1,1 +1,1 @@
-"""Sous-graphe d'assistance en temps réel."""
+"""Live assistance and replanning subgraph."""

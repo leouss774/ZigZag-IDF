@@ -1,1 +1,1 @@
-"""Agent de découverte de lieux."""
+"""Point-of-interest discovery agent."""

@@ -1,1 +1,1 @@
-"""Graphes LangGraph."""
+"""LangGraph workflows."""

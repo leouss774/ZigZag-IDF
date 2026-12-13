@@ -1,1 +1,1 @@
-"""Routes de gestion des profils."""
+"""User profile routes."""

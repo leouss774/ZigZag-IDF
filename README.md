@@ -1,28 +1,28 @@
-# Assistant touristique multi-agents Île-de-France
+# Multi-Agent Tourist Assistant for Île-de-France
 
-Socle d'une application d'aide à la découverte et à la planification de sorties en Île-de-France. Le dépôt sépare les contrats partagés, l'API, les agents, l'optimisation, la personnalisation et le client.
+Foundation for an application that helps users discover activities and plan outings in Île-de-France. The repository separates shared contracts, the API, agents, optimization, personalization, and the client.
 
-## Prérequis
+## Prerequisites
 
-- Docker et Docker Compose
-- Python 3.11 ou supérieur pour le développement local
+- Docker and Docker Compose
+- Python 3.11 or later for local development
 
-## Démarrage
+## Getting started
 
-1. Copier `.env.example` vers `.env` et adapter les valeurs locales.
-2. Lancer `make up`.
-3. Ouvrir la documentation interactive de l'API sur `http://localhost:8000/docs`.
+1. Copy `.env.example` to `.env` and adjust local values.
+2. Run `make up`.
+3. Open the interactive API documentation at `http://localhost:8000/docs`.
 
-Commandes disponibles : `make help`, `make up`, `make down`, `make test` et `make lint`.
+Available commands: `make help`, `make up`, `make down`, `make test`, and `make lint`.
 
-## Organisation
+## Repository structure
 
-- `backend/` : API FastAPI, accès aux données et logique applicative.
-- `shared/` : contrats et constantes échangés entre les composants.
-- `agents/` : orchestration LangGraph et intégrations des agents.
-- `optimization/` : optimisation d'itinéraires indépendante des LLM.
-- `personalization/` : profilage, affinités et apprentissage.
-- `frontend/` : application cliente.
-- `docs/` : cahier des charges, architecture, décisions et contrat API.
+- `backend/`: FastAPI application, data access, and application logic.
+- `shared/`: contracts and constants exchanged between components.
+- `agents/`: LangGraph orchestration and agent integrations.
+- `optimization/`: itinerary optimization independent of LLMs.
+- `personalization/`: profiling, affinity, and preference learning.
+- `frontend/`: client application.
+- `docs/`: project specification, architecture, decisions, and API contract.
 
-Les intégrations externes nécessitent des variables définies dans `.env`. Ne jamais y enregistrer de secrets dans le dépôt.
+External integrations require values configured in `.env`. Never commit secrets to the repository.

@@ -1,1 +1,1 @@
-"""Modèles SQLAlchemy."""
+"""SQLAlchemy models."""

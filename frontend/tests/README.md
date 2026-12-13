@@ -1,3 +1,3 @@
 # Tests frontend
 
-Tests unitaires et d'intégration de l'application cliente.
+Unit and integration tests for the client application.

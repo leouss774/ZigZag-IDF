@@ -1,1 +1,1 @@
-"""Utilitaires géographiques."""
+"""Geographic utilities."""

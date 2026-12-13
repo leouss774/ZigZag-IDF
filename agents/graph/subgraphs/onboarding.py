@@ -1,1 +1,1 @@
-"""Sous-graphe d'onboarding."""
+"""User onboarding subgraph."""

@@ -1,28 +1,28 @@
 # Architecture
 
-## Vue d'ensemble
+## Overview
 
 ```mermaid
 flowchart LR
-    Client[Frontend] --> API[API FastAPI]
-    API --> Shared[Contrats partagés]
-    API --> Graph[Orchestration LangGraph]
-    Graph --> Agents[Agents métier]
-    Agents --> Tools[Intégrations externes]
-    Graph --> Optimizer[Optimisation OR-Tools]
+    Client[Frontend] --> API[FastAPI]
+    API --> Shared[Shared contracts]
+    API --> Graph[LangGraph orchestration]
+    Graph --> Agents[Domain agents]
+    Agents --> Tools[External integrations]
+    Graph --> Optimizer[OR-Tools optimizer]
     API --> Postgres[(PostgreSQL / PostGIS)]
     Graph --> Redis[(Redis / checkpoints)]
 ```
 
-Le backend expose le contrat HTTP et porte les services applicatifs. Les agents orchestrent les tâches qui nécessitent du raisonnement ou des intégrations. L'optimisation et la personnalisation restent des modules métier indépendants des LLM. Les modèles et schémas de `shared/` constituent la frontière contractuelle entre ces composants.
+The backend exposes the HTTP contract and hosts application services. Agents orchestrate tasks that require reasoning or external integrations. Optimization and personalization remain domain modules independent of LLMs. Models and schemas in `shared/` define the contract boundary between components.
 
-## Données et exécution
+## Data and execution
 
-- PostgreSQL avec PostGIS héberge les données persistantes et géographiques.
-- Redis est réservé au cache et à la persistance rapide des checkpoints.
-- Les secrets et paramètres de déploiement sont injectés par variables d'environnement.
-- Le frontend consomme le contrat OpenAPI exposé par FastAPI.
+- PostgreSQL with PostGIS stores persistent and geographic data.
+- Redis is intended for caching and fast checkpoint persistence.
+- Secrets and deployment settings are injected through environment variables.
+- The frontend consumes the OpenAPI contract exposed by FastAPI.
 
-## Décisions
+## Decisions
 
-Les décisions structurantes sont consignées individuellement dans `adr/`.
+Record significant architectural decisions individually in `adr/`.

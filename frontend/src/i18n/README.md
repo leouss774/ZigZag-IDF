@@ -1,3 +1,3 @@
 # Internationalisation
 
-Fichiers de traduction de l'application.
+Store application localization resources here if additional languages are introduced.
