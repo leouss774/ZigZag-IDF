@@ -177,6 +177,9 @@ The base adjustment size remains to be defined and validated; no numerical updat
 - Ignore traits that are unknown in the profile.
 - For each known and relevant trait, use `POI trait relevance × profile trait confidence` as its weight, and compute the weighted mean of the profile trait scores.
 - If no known profile trait is mapped to the POI, personalized affinity is unavailable; do not invent a score.
+- If personalization is unavailable, rank eligible POIs by relevance to the trip request and travel efficiency (distance or travel time); do not block recommendations or fabricate profile affinity.
+- Data quality and popularity are not ranking signals in the first version.
+- Use trip relevance as the primary signal and travel efficiency as the secondary signal when candidates have comparable relevance; no arbitrary 50/50 blend is assumed.
 - Keep this initial affinity calculation structured and deterministic rather than asking an LLM to rank the POI. Other ranking criteria may be considered separately.
 
 ## 7. Initial validation criteria
@@ -190,6 +193,8 @@ The first implementation should be checked against these cases:
 - Affinity uses only known traits and uses each POI's strongest mapping per trait.
 - Trait confidence and POI mapping strength affect affinity as specified; hard constraints filter before affinity is calculated.
 - No personalized affinity is returned when there are no known, mapped traits.
+- Generic recommendations remain available when personalization is unavailable, without fabricating a profile score.
+- In generic ranking, a less relevant POI does not outrank a more relevant one solely because it is closer; travel efficiency breaks ties or near-ties.
 - Positive and negative swipes affect only explicitly mapped traits.
 - Unknown POI tags are ignored, and a swipe does not initialize an unknown trait score.
 - Multiple tags mapped to one trait produce only one adjustment, using the strongest mapping.
