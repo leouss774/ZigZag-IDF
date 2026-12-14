@@ -1,0 +1,261 @@
+[
+  {
+    "id": "seed:louvre",
+    "name": "Musée du Louvre",
+    "latitude": 48.8606,
+    "longitude": 2.3376,
+    "address": "Rue de Rivoli, 75001 Paris",
+    "postal_code": "75001",
+    "city": "Paris",
+    "department": "75",
+    "raw_types": ["tourism=museum", "Museum"],
+    "raw_tags": {
+      "tourism": "museum",
+      "wheelchair": "yes",
+      "indoor": "yes",
+      "opening_hours": "Mo,Th,Sa,Su 09:00-18:00; We,Fr 09:00-21:00"
+    },
+    "opening_hours_raw": "Mo,Th,Sa,Su 09:00-18:00; We,Fr 09:00-21:00",
+    "price_eur": 22.0,
+    "indoor": true,
+    "description": "Musée national d'art et d'antiquités au cœur de Paris.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  },
+  {
+    "id": "seed:orsay",
+    "name": "Musée d'Orsay",
+    "latitude": 48.8600,
+    "longitude": 2.3266,
+    "address": "Esplanade Valéry Giscard d'Estaing, 75007 Paris",
+    "postal_code": "75007",
+    "city": "Paris",
+    "department": "75",
+    "raw_types": ["tourism=museum", "Museum"],
+    "raw_tags": {
+      "tourism": "museum",
+      "wheelchair": "yes",
+      "indoor": "yes",
+      "opening_hours": "Tu,We,Fr,Sa,Su 09:30-18:00; Th 09:30-21:45"
+    },
+    "opening_hours_raw": "Tu,We,Fr,Sa,Su 09:30-18:00; Th 09:30-21:45",
+    "price_eur": 16.0,
+    "indoor": true,
+    "description": "Collections impressionnistes et post-impressionnistes dans une ancienne gare.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  },
+  {
+    "id": "seed:jardin-luxembourg",
+    "name": "Jardin du Luxembourg",
+    "latitude": 48.8462,
+    "longitude": 2.3372,
+    "address": "Rue de Médicis, 75006 Paris",
+    "postal_code": "75006",
+    "city": "Paris",
+    "department": "75",
+    "raw_types": ["leisure=park", "ParkAndGarden"],
+    "raw_tags": {
+      "leisure": "park",
+      "wheelchair": "yes",
+      "indoor": "no",
+      "fee": "no"
+    },
+    "price_eur": 0.0,
+    "indoor": false,
+    "description": "Grand jardin public parisien apprécié pour la flânerie.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  },
+  {
+    "id": "seed:bistrot-halal-paris11",
+    "name": "Le Comptoir Oriental",
+    "latitude": 48.8575,
+    "longitude": 2.3792,
+    "address": "18 Rue Oberkampf, 75011 Paris",
+    "postal_code": "75011",
+    "city": "Paris",
+    "department": "75",
+    "raw_types": ["amenity=restaurant", "Restaurant"],
+    "raw_tags": {
+      "amenity": "restaurant",
+      "cuisine": "middle_eastern;mediterranean",
+      "diet:halal": "yes",
+      "diet:vegetarian": "yes",
+      "alcohol": "no",
+      "wheelchair": "yes",
+      "indoor": "yes"
+    },
+    "price_eur": 24.0,
+    "indoor": true,
+    "description": "Table méditerranéenne conviviale certifiée halal et sans alcool.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  },
+  {
+    "id": "seed:table-vegane-marais",
+    "name": "Atelier Végétal du Marais",
+    "latitude": 48.8588,
+    "longitude": 2.3584,
+    "address": "12 Rue de Bretagne, 75003 Paris",
+    "postal_code": "75003",
+    "city": "Paris",
+    "department": "75",
+    "raw_types": ["amenity=restaurant", "Restaurant"],
+    "raw_tags": {
+      "amenity": "restaurant",
+      "cuisine": "vegan;french",
+      "diet:vegan": "only",
+      "diet:vegetarian": "only",
+      "diet:gluten_free": "yes",
+      "wheelchair": "yes",
+      "indoor": "yes"
+    },
+    "price_eur": 28.0,
+    "indoor": true,
+    "description": "Cuisine végétale de saison et options sans gluten.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  },
+  {
+    "id": "seed:chateau-versailles",
+    "name": "Château de Versailles",
+    "latitude": 48.8049,
+    "longitude": 2.1204,
+    "address": "Place d'Armes, 78000 Versailles",
+    "postal_code": "78000",
+    "city": "Versailles",
+    "department": "78",
+    "raw_types": ["historic=castle", "CulturalSite"],
+    "raw_tags": {
+      "historic": "castle",
+      "tourism": "attraction",
+      "wheelchair": "yes",
+      "opening_hours": "Tu-Su 09:00-17:30"
+    },
+    "opening_hours_raw": "Tu-Su 09:00-17:30",
+    "price_eur": 21.0,
+    "indoor": true,
+    "description": "Ancienne résidence royale et jardins à la française.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  },
+  {
+    "id": "seed:chateau-fontainebleau",
+    "name": "Château de Fontainebleau",
+    "latitude": 48.4021,
+    "longitude": 2.7005,
+    "address": "Place du Général de Gaulle, 77300 Fontainebleau",
+    "postal_code": "77300",
+    "city": "Fontainebleau",
+    "department": "77",
+    "raw_types": ["historic=castle", "CulturalSite"],
+    "raw_tags": {
+      "historic": "castle",
+      "wheelchair": "yes",
+      "indoor": "yes",
+      "opening_hours": "Mo,We-Su 09:30-17:00"
+    },
+    "opening_hours_raw": "Mo,We-Su 09:30-17:00",
+    "price_eur": 14.0,
+    "indoor": true,
+    "description": "Palais Renaissance entouré de jardins et de la forêt de Fontainebleau.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  },
+  {
+    "id": "seed:parc-sceaux",
+    "name": "Domaine de Sceaux",
+    "latitude": 48.7745,
+    "longitude": 2.3005,
+    "address": "8 Avenue Claude Perrault, 92330 Sceaux",
+    "postal_code": "92330",
+    "city": "Sceaux",
+    "department": "92",
+    "raw_types": ["leisure=park", "ParkAndGarden"],
+    "raw_tags": {
+      "leisure": "park",
+      "wheelchair": "yes",
+      "indoor": "no",
+      "fee": "no"
+    },
+    "price_eur": 0.0,
+    "indoor": false,
+    "description": "Parc dessiné par Le Nôtre avec grand canal et cerisiers au printemps.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  },
+  {
+    "id": "seed:basilique-saint-denis",
+    "name": "Basilique Cathédrale de Saint-Denis",
+    "latitude": 48.9355,
+    "longitude": 2.3598,
+    "address": "1 Rue de la Légion d'Honneur, 93200 Saint-Denis",
+    "postal_code": "93200",
+    "city": "Saint-Denis",
+    "department": "93",
+    "raw_types": ["historic=monument", "CulturalSite"],
+    "raw_tags": {
+      "historic": "monument",
+      "wheelchair": "yes",
+      "indoor": "yes"
+    },
+    "price_eur": 11.0,
+    "indoor": true,
+    "description": "Chef-d'œuvre gothique et nécropole des rois de France.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  },
+  {
+    "id": "seed:mac-val",
+    "name": "MAC VAL – Musée d'art contemporain du Val-de-Marne",
+    "latitude": 48.7928,
+    "longitude": 2.3870,
+    "address": "Place de la Libération, 94400 Vitry-sur-Seine",
+    "postal_code": "94400",
+    "city": "Vitry-sur-Seine",
+    "department": "94",
+    "raw_types": ["tourism=museum", "Museum"],
+    "raw_tags": {
+      "tourism": "museum",
+      "wheelchair": "yes",
+      "indoor": "yes"
+    },
+    "price_eur": 5.0,
+    "indoor": true,
+    "description": "Musée consacré à la création contemporaine en France depuis 1950.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  },
+  {
+    "id": "seed:chamarande",
+    "name": "Domaine départemental de Chamarande",
+    "latitude": 48.5127,
+    "longitude": 2.2206,
+    "address": "38 Rue du Commandant Arnoux, 91730 Chamarande",
+    "postal_code": "91730",
+    "city": "Chamarande",
+    "department": "91",
+    "raw_types": ["leisure=park", "CulturalSite"],
+    "raw_tags": {
+      "leisure": "park",
+      "wheelchair": "yes",
+      "indoor": "no",
+      "fee": "no"
+    },
+    "price_eur": 0.0,
+    "indoor": false,
+    "description": "Parc paysager et centre d'art contemporain de l'Essonne.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  },
+  {
+    "id": "seed:abbaye-royaumont",
+    "name": "Abbaye de Royaumont",
+    "latitude": 49.1476,
+    "longitude": 2.3818,
+    "address": "Route de Chantilly, 95270 Asnières-sur-Oise",
+    "postal_code": "95270",
+    "city": "Asnières-sur-Oise",
+    "department": "95",
+    "raw_types": ["historic=monument", "CulturalSite"],
+    "raw_tags": {
+      "historic": "monument",
+      "wheelchair": "yes",
+      "indoor": "yes"
+    },
+    "price_eur": 10.0,
+    "indoor": true,
+    "description": "Ancienne abbaye cistercienne nichée dans le Val-d'Oise.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  }
+]
