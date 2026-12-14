@@ -1,1 +1,1 @@
-"""Nœuds des agents."""
+"""Agent graph nodes."""

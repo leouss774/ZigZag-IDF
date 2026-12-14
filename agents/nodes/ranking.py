@@ -1,1 +1,1 @@
-"""Agent de classement des lieux."""
+"""POI ranking agent."""

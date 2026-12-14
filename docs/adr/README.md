@@ -1,3 +1,3 @@
-# Décisions d'architecture
+# Architecture Decision Records
 
-Créer un fichier par décision, avec un identifiant séquentiel et un titre explicite, par exemple `0001-choix-du-framework-api.md`.
+Create one file per decision, using a sequential identifier and a descriptive title, for example `0001-api-framework.md`.

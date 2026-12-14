@@ -1,3 +1,3 @@
-# TripForm
+# Trip Form
 
-Écran de saisie des paramètres de sortie.
+Screen for entering and validating trip details.

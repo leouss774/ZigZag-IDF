@@ -1,1 +1,1 @@
-"""Routes de découverte et de cartes."""
+"""Discovery and recommendation card routes."""

@@ -1,1 +1,1 @@
-"""Agent de vérification des contraintes."""
+"""Constraint validation agent."""

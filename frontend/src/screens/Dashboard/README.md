@@ -1,3 +1,3 @@
 # Dashboard
 
-Vue de synthèse de la sortie.
+Overview of the planned day and its current status.

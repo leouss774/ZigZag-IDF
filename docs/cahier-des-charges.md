@@ -1,3 +1,3 @@
-# Cahier des charges
+# Project Specification
 
-Le document source fourni dans le workspace est `Cahier des charges – Assistant touristique multi-agents Île-de-France.pdf`. Ce fichier Markdown est réservé à son export textuel fidèle ; le contenu PDF n'a pas été reproduit automatiquement.
+The source document provided in the workspace is `Cahier des charges – Assistant touristique multi-agents Île-de-France.pdf`. The source PDF is in French; this Markdown file is reserved for a faithful text export and does not reproduce or translate its contents.

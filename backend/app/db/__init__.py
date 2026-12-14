@@ -1,1 +1,1 @@
-"""Accès aux données."""
+"""Database access."""

@@ -1,6 +1,6 @@
 ---
-name: Rapport de bug
-about: Signaler un comportement inattendu
+name: Bug report
+about: Report unexpected behavior
 title: "[Bug] "
 labels: bug
 assignees: ""
@@ -8,8 +8,8 @@ assignees: ""
 
 ## Description
 
-## Étapes pour reproduire
+## Steps to reproduce
 
-## Résultat attendu
+## Expected behavior
 
-## Résultat observé
+## Observed behavior

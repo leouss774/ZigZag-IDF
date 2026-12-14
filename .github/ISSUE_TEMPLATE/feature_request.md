@@ -1,13 +1,13 @@
 ---
-name: Proposition de fonctionnalité
-about: Proposer une amélioration
+name: Feature request
+about: Suggest an improvement
 title: "[Feature] "
 labels: enhancement
 assignees: ""
 ---
 
-## Besoin
+## User need
 
-## Proposition
+## Proposal
 
-## Critères d'acceptation
+## Acceptance criteria

@@ -1,3 +1,3 @@
 # Prompts
 
-Versionner un fichier de prompt par agent et conserver les modifications dans la revue de code.
+Version one prompt file per agent and review prompt changes through pull requests.

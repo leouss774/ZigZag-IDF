@@ -1,1 +1,1 @@
-"""Contrats et données partagés entre les composants."""
+"""Contracts and data shared across components."""

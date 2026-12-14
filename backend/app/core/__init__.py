@@ -1,1 +1,1 @@
-"""Composants transverses du backend."""
+"""Cross-cutting backend components."""

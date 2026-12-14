@@ -1,1 +1,1 @@
-"""Logique de personnalisation indépendante des LLM."""
+"""Personalization logic independent of LLMs."""

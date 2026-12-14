@@ -1,3 +1,3 @@
 # Composants
 
-Composants partagés pour les cartes, la carte géographique et les créneaux.
+Shared components for recommendation cards, maps, and time slots.

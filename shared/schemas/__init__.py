@@ -1,1 +1,1 @@
-"""Schémas partagés. Définir les contrats métier dans les modules de ce package."""
+"""Shared schemas and business contracts."""

@@ -1,1 +1,1 @@
-"""Outils d'intégration utilisés par les agents."""
+"""Integration tools used by agents."""
