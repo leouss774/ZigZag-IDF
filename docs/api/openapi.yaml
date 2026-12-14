@@ -2,22 +2,728 @@ openapi: 3.1.0
 info:
   title: Assistant touristique Île-de-France
   version: 0.1.0
-  description: Contrat initial de l'API. Les routes sont exposées par FastAPI.
 paths:
-  /health:
-    get:
-      summary: Vérifier la disponibilité de l'API
-      operationId: getHealth
+  /plan/generate:
+    post:
+      tags:
+      - plan
+      summary: Generate Plan
+      description: Run the Planning subgraph and persist the resulting daily itinerary.
+      operationId: generate_plan_plan_generate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanGenerateRequest'
+        required: true
       responses:
-        "200":
-          description: API disponible
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /plan/now:
+    post:
+      tags:
+      - plan
+      summary: Now Mode
+      description: Recommend immediate nearby POIs for the next 2 hours based on weather
+        & location.
+      operationId: now_mode_plan_now_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NowModeRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Now Mode Plan Now Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /plan:
+    get:
+      tags:
+      - plan
+      summary: List Plans
+      description: List persisted itinerary plans, optionally filtered by user_id.
+      operationId: list_plans_plan_get
+      parameters:
+      - name: user_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlanResponse'
+                title: Response List Plans Plan Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /plan/{plan_id}:
+    get:
+      tags:
+      - plan
+      summary: Get Plan
+      description: Retrieve a persisted itinerary plan by ID.
+      operationId: get_plan_plan__plan_id__get
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Plan Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - plan
+      summary: Delete Plan
+      description: Delete a persisted itinerary plan.
+      operationId: delete_plan_plan__plan_id__delete
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Plan Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /plan/{plan_id}/replan:
+    post:
+      tags:
+      - plan
+      summary: Replan
+      description: Trigger the Live subgraph to adapt an itinerary after rain, closure,
+        or delay.
+      operationId: replan_plan__plan_id__replan_post
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Plan Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplanRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /plan/{plan_id}/steps:
+    patch:
+      tags:
+      - plan
+      summary: Update Steps And Recalculate
+      description: Lock/exclude steps and deterministically recalculate the itinerary.
+      operationId: update_steps_and_recalculate_plan__plan_id__steps_patch
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Plan Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepsUpdateRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /plan/{plan_id}/export.ics:
+    get:
+      tags:
+      - plan
+      summary: Export Plan Ics
+      description: Export the itinerary as an iCalendar (.ics) file (UC8).
+      operationId: export_plan_ics_plan__plan_id__export_ics_get
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Plan Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /plan/{plan_id}/export.json:
+    get:
+      tags:
+      - plan
+      summary: Export Plan Json
+      description: Export full itinerary bundle as JSON for offline mode (UC8).
+      operationId: export_plan_json_plan__plan_id__export_json_get
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Plan Id
+      responses:
+        '200':
+          description: Successful Response
           content:
             application/json:
               schema:
                 type: object
-                properties:
-                  status:
-                    type: string
-                    const: ok
-                required:
-                  - status
+                additionalProperties: true
+                title: Response Export Plan Json Plan  Plan Id  Export Json Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /transport/journey:
+    get:
+      tags:
+      - transport
+      summary: Search Journey
+      description: Compute a multimodal Île-de-France journey with cache and fallback
+        flags.
+      operationId: search_journey_transport_journey_get
+      parameters:
+      - name: origin_lat
+        in: query
+        required: true
+        schema:
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          title: Origin Lat
+      - name: origin_lon
+        in: query
+        required: true
+        schema:
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          title: Origin Lon
+      - name: dest_lat
+        in: query
+        required: true
+        schema:
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          title: Dest Lat
+      - name: dest_lon
+        in: query
+        required: true
+        schema:
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          title: Dest Lon
+      - name: wheelchair
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Wheelchair
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyResult'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /transport/disruptions:
+    get:
+      tags:
+      - transport
+      summary: Get Disruptions
+      description: Fetch current IDFM transit disruptions.
+      operationId: get_disruptions_transport_disruptions_get
+      parameters:
+      - name: line_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Line Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Disruptions Transport Disruptions Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /transport/stops/nearby:
+    get:
+      tags:
+      - transport
+      summary: Get Nearby Stops
+      description: Find nearest GTFS transit stops in PostGIS.
+      operationId: get_nearby_stops_transport_stops_nearby_get
+      parameters:
+      - name: latitude
+        in: query
+        required: true
+        schema:
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          title: Latitude
+      - name: longitude
+        in: query
+        required: true
+        schema:
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          title: Longitude
+      - name: radius_m
+        in: query
+        required: false
+        schema:
+          type: number
+          maximum: 5000.0
+          exclusiveMinimum: 0.0
+          default: 800.0
+          title: Radius M
+      - name: require_pmr
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Require Pmr
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 30
+          minimum: 1
+          default: 8
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Nearby Stops Transport Stops Nearby Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /health:
+    get:
+      tags:
+      - health
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Health Get
+components:
+  schemas:
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    JourneyResult:
+      properties:
+        duration_minutes:
+          type: integer
+          title: Duration Minutes
+        walking_minutes:
+          type: integer
+          title: Walking Minutes
+          default: 0
+        transfers:
+          type: integer
+          title: Transfers
+          default: 0
+        legs:
+          items:
+            $ref: '#/components/schemas/TransitLeg'
+          type: array
+          title: Legs
+        accessibility_ok:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Accessibility Ok
+        disruptions:
+          items:
+            type: string
+          type: array
+          title: Disruptions
+        source:
+          type: string
+          title: Source
+          default: prim
+        is_fallback:
+          type: boolean
+          title: Is Fallback
+          default: false
+        is_stale:
+          type: boolean
+          title: Is Stale
+          default: false
+        uncertainty_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Uncertainty Reason
+        last_verified:
+          type: string
+          format: date-time
+          title: Last Verified
+      type: object
+      required:
+      - duration_minutes
+      title: JourneyResult
+      description: Grounded journey estimate returned by PRIM or fallback layers.
+    NowModeRequest:
+      properties:
+        latitude:
+          type: number
+          title: Latitude
+          default: 48.8566
+        longitude:
+          type: number
+          title: Longitude
+          default: 2.3522
+        radius_m:
+          type: number
+          title: Radius M
+          default: 1500.0
+        duration_minutes:
+          type: integer
+          title: Duration Minutes
+          default: 120
+        dietary:
+          items:
+            type: string
+          type: array
+          title: Dietary
+        require_pmr:
+          type: boolean
+          title: Require Pmr
+          default: false
+        limit:
+          type: integer
+          title: Limit
+          default: 5
+      type: object
+      title: NowModeRequest
+      description: Query for immediate nearby activities in the next 2 hours (UC6).
+    PlanGenerateRequest:
+      properties:
+        user_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Id
+        trip_config:
+          additionalProperties: true
+          type: object
+          title: Trip Config
+        poi_ids:
+          items:
+            type: string
+          type: array
+          title: Poi Ids
+        pois:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Pois
+        locked_ids:
+          items:
+            type: string
+          type: array
+          title: Locked Ids
+        scores_by_id:
+          additionalProperties:
+            type: number
+          type: object
+          title: Scores By Id
+      type: object
+      title: PlanGenerateRequest
+      description: Payload to generate an optimized daily itinerary.
+    PlanResponse:
+      properties:
+        plan_id:
+          type: string
+          title: Plan Id
+        user_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Id
+        steps:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Steps
+        narrative:
+          type: string
+          title: Narrative
+          default: ''
+        context:
+          additionalProperties: true
+          type: object
+          title: Context
+        is_valid:
+          type: boolean
+          title: Is Valid
+          default: true
+        validation_errors:
+          items:
+            type: string
+          type: array
+          title: Validation Errors
+        replan_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Replan Reason
+        errors:
+          items:
+            type: string
+          type: array
+          title: Errors
+      type: object
+      required:
+      - plan_id
+      title: PlanResponse
+      description: API representation of a generated or updated itinerary plan.
+    ReplanRequest:
+      properties:
+        type:
+          type: string
+          enum:
+          - rain
+          - closure
+          - delay
+          title: Type
+        poi_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Poi Id
+        delay_minutes:
+          type: integer
+          title: Delay Minutes
+          default: 30
+      type: object
+      required:
+      - type
+      title: ReplanRequest
+      description: Live disruption trigger to adapt an existing itinerary.
+    StepsUpdateRequest:
+      properties:
+        locked_ids:
+          items:
+            type: string
+          type: array
+          title: Locked Ids
+        excluded_poi_ids:
+          items:
+            type: string
+          type: array
+          title: Excluded Poi Ids
+      type: object
+      title: StepsUpdateRequest
+      description: Update locked or excluded POIs and recalculate the plan.
+    TransitLeg:
+      properties:
+        mode:
+          type: string
+          title: Mode
+        line_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Line Code
+        from_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: From Name
+        to_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: To Name
+        duration_minutes:
+          type: integer
+          title: Duration Minutes
+        departure_time:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Departure Time
+        arrival_time:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Arrival Time
+      type: object
+      required:
+      - mode
+      - duration_minutes
+      title: TransitLeg
+      description: Single multimodal segment inside an Île-de-France journey.
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
