@@ -1,0 +1,94 @@
+/** UI strings. Questionnaire texts and card explanations come from the API. */
+
+const fr = {
+  loading: 'Chargement…',
+  retry: 'Réessayer',
+  loadError: 'Impossible de joindre le serveur.',
+  onboarding: {
+    title: 'Faisons connaissance',
+    intro: 'Quelques questions pour vous proposer des lieux qui vous ressemblent.',
+    progress: (current: number, total: number) => `Question ${current} sur ${total}`,
+    scaleLabels: [
+      "Pas du tout d'accord",
+      "Plutôt pas d'accord",
+      'Neutre',
+      "Plutôt d'accord",
+      "Tout à fait d'accord",
+    ],
+    skip: 'Passer cette question',
+    back: 'Précédent',
+    submitting: 'Création de votre profil…',
+    submitError: "Votre profil n'a pas pu être créé.",
+  },
+  swipe: {
+    title: 'Découvrir',
+    like: "J'aime",
+    reject: 'Pas pour moi',
+    pass: 'Passer',
+    hint: 'Glissez à droite si le lieu vous plaît, à gauche sinon, vers le haut pour passer.',
+    empty: "Plus aucun lieu à proposer pour l'instant.",
+    reload: 'Rechercher de nouveaux lieux',
+    saveError: "Certains choix n'ont pas été enregistrés.",
+    resend: 'Renvoyer',
+  },
+  tags: {
+    less_touristy: 'Hors des sentiers battus',
+    unusual: 'Insolite',
+    group_activity: 'À plusieurs',
+    quiet: 'Calme',
+    art_or_architecture: 'Art et architecture',
+    scenic: 'Beau point de vue',
+    easy_access: 'Accès facile',
+  } as Record<string, string>,
+};
+
+export type Strings = typeof fr;
+
+const en: Strings = {
+  loading: 'Loading…',
+  retry: 'Retry',
+  loadError: 'Cannot reach the server.',
+  onboarding: {
+    title: "Let's get to know you",
+    intro: 'A few questions to suggest places that suit you.',
+    progress: (current, total) => `Question ${current} of ${total}`,
+    scaleLabels: ['Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree'],
+    skip: 'Skip this question',
+    back: 'Back',
+    submitting: 'Creating your profile…',
+    submitError: 'Your profile could not be created.',
+  },
+  swipe: {
+    title: 'Discover',
+    like: 'Like',
+    reject: 'Not for me',
+    pass: 'Pass',
+    hint: 'Swipe right if you like the place, left if not, up to pass.',
+    empty: 'No more places to suggest for now.',
+    reload: 'Look for new places',
+    saveError: 'Some choices were not saved.',
+    resend: 'Send again',
+  },
+  tags: {
+    less_touristy: 'Off the beaten track',
+    unusual: 'Unusual',
+    group_activity: 'With others',
+    quiet: 'Quiet',
+    art_or_architecture: 'Art and architecture',
+    scenic: 'Scenic',
+    easy_access: 'Easy access',
+  },
+};
+
+export type Language = 'fr' | 'en';
+
+export const DEFAULT_LANGUAGE: Language = 'fr';
+
+export function strings(language: Language = DEFAULT_LANGUAGE): Strings {
+  return language === 'en' ? en : fr;
+}
+
+/** Labels of the POI's feature tags; raw source tags (e.g. tourism=museum) are not shown. */
+export function featureLabels(s: Strings, tags: readonly string[]): string[] {
+  return tags.flatMap((tag) => (tag in s.tags ? [s.tags[tag]] : []));
+}
