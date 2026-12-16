@@ -3,21 +3,12 @@
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
-from enum import Enum
 from math import isfinite
 
 from personalization.affinity import trait_relevance_for_tags
 from shared.constants import Trait
 from shared.schemas.profile import TraitEstimate
-
-
-class SwipeDirection(str, Enum):
-    POSITIVE = "positive"
-    NEGATIVE = "negative"
-
-    @property
-    def sign(self) -> int:
-        return 1 if self is SwipeDirection.POSITIVE else -1
+from shared.schemas.swipe import SwipeDirection
 
 
 @dataclass(frozen=True)
