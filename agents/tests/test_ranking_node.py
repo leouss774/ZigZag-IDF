@@ -1,3 +1,5 @@
+import pytest
+
 from agents.nodes.ranking import ranking_node
 from shared.constants import Trait
 from shared.schemas.profile import Profile, TraitEstimate
@@ -22,7 +24,10 @@ def test_ranking_node_reorders_pois_and_keeps_their_fields() -> None:
 
     assert [p["id"] for p in result["pois"]] == ["garden", "bar"]
     assert result["pois"][0]["category"] == "museum"
-    assert result["affinity_by_id"] == {"garden": 0.8, "bar": None}
+    assert result["affinity_by_id"] == {
+        "garden": pytest.approx((0.8 * 0.9 + 0.5) / 1.9),
+        "bar": None,
+    }
     assert result["scores_by_id"] == {"garden": 1.0, "bar": 0.5}
 
 

@@ -5,6 +5,12 @@ from shared.poi_trait_mapping import POI_TAG_TRAIT_WEIGHTS
 from shared.schemas.poi import POI
 from shared.schemas.profile import Profile
 
+# Shrinkage towards a neutral score: a pseudo-weight on 0.5 keeps a POI backed by a
+# single matching tag from reaching an extreme affinity on thin evidence. Chosen on
+# the evaluation personas (see evaluation/personas/README.md).
+AFFINITY_PRIOR_WEIGHT = 1.0
+NEUTRAL_SCORE = 0.5
+
 
 def trait_relevance_for_tags(tags: Iterable[str]) -> dict[Trait, float]:
     """Return each trait's strongest approved mapping across the supplied POI tags."""
@@ -16,7 +22,10 @@ def trait_relevance_for_tags(tags: Iterable[str]) -> dict[Trait, float]:
 
 
 def calculate_affinity(profile: Profile, poi: POI) -> float | None:
-    """Calculate structured profile-to-POI affinity, or None when evidence is unavailable."""
+    """Shrunk weighted mean of known mapped trait scores, or None without such evidence.
+
+    The prior only tempers real evidence; it never creates an affinity on its own.
+    """
     relevance = trait_relevance_for_tags(poi.tags)
     weighted_scores: list[tuple[float, float]] = []
 
@@ -32,4 +41,7 @@ def calculate_affinity(profile: Profile, poi: POI) -> float | None:
     if total_weight == 0:
         return None
 
-    return sum(score * weight for score, weight in weighted_scores) / total_weight
+    weighted_sum = sum(score * weight for score, weight in weighted_scores)
+    return (weighted_sum + AFFINITY_PRIOR_WEIGHT * NEUTRAL_SCORE) / (
+        total_weight + AFFINITY_PRIOR_WEIGHT
+    )

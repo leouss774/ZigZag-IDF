@@ -24,7 +24,11 @@ scoring, archetype thresholds or ranking shows up as a failing check.
 
 ## Known issues
 
-- `hiroshi_aiko`: restaurants whose only feature tag is `easy_access` match their
-  comfort score of 1.0 exactly and outrank quiet cultural sites. The check is marked
-  `xfail(strict=True)` until the affinity formula is calibrated.
+- `karim`: `easy_access` maps to comfort, so accessible places lose a little affinity
+  for a low-comfort user. The mapping is to be reviewed with Dev B.
 - `famille_martin`: the dietary enrichment does not support `no_pork` yet.
+
+## Resolved
+
+- `hiroshi_aiko`: restaurants tagged only `easy_access` used to outrank cultural sites;
+  fixed by shrinking affinity towards 0.5 (`personalization/affinity.py`).

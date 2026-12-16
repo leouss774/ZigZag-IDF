@@ -6,7 +6,6 @@ from data.seeds.loader import load_seed_pois
 from evaluation.personas.catalog import (
     ADJECTIVES_ONLY,
     ALL_PERSONAS,
-    HIROSHI_AIKO,
     MAIN_PERSONAS,
     NEUTRAL,
     SKIPPER,
@@ -104,25 +103,7 @@ def _eligible_seed_pois(persona: Persona) -> list:
     return [poi.to_shared_poi() for poi in enriched]
 
 
-_ranking_cases = [
-    pytest.param(
-        persona,
-        id=persona.persona_id,
-        marks=pytest.mark.xfail(
-            strict=True,
-            reason=(
-                "Known issue for calibration: single-tag restaurants tagged easy_access "
-                "match comfort=1.0 exactly and outrank quiet cultural sites"
-            ),
-        )
-        if persona is HIROSHI_AIKO
-        else (),
-    )
-    for persona in MAIN_PERSONAS
-]
-
-
-@pytest.mark.parametrize("persona", _ranking_cases)
+@pytest.mark.parametrize("persona", MAIN_PERSONAS, ids=_ids)
 def test_top_ranked_seed_poi_carries_a_preferred_tag(persona: Persona) -> None:
     pois = _eligible_seed_pois(persona)
     by_id = {poi.id: poi for poi in pois}
