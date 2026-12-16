@@ -41,14 +41,12 @@ def propose_swipe_updates(
             if trait in questionnaire_baseline:
                 adjustments[trait] += feedback.direction.sign * base_step * mapping_weight
 
-    proposed: dict[Trait, TraitEstimate] = {}
-    for trait, adjustment in adjustments.items():
-        baseline = questionnaire_baseline[trait]
-        updated_score = min(1.0, max(0.0, baseline.score + adjustment))
-        if updated_score != baseline.score:
-            proposed[trait] = TraitEstimate(
-                score=updated_score,
-                confidence=baseline.confidence,
-            )
-
-    return proposed
+    # Every trait touched by active feedback is proposed, even when its adjustments
+    # cancel out: the profile may still hold an older adjusted score to overwrite.
+    return {
+        trait: TraitEstimate(
+            score=min(1.0, max(0.0, questionnaire_baseline[trait].score + adjustment)),
+            confidence=questionnaire_baseline[trait].confidence,
+        )
+        for trait, adjustment in adjustments.items()
+    }

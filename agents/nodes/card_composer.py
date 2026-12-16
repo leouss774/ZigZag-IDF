@@ -19,7 +19,9 @@ def card_composer_node(state: TripState) -> dict[str, Any]:
     raw_profile = state.get("profile")
     profile = Profile.model_validate(raw_profile) if raw_profile else None
     affinity_by_id = state.get("affinity_by_id") or {}
-    already_swiped = set(state.get("active_swipe_feedback") or {})
+    already_swiped = set(state.get("active_swipe_feedback") or {}) | set(
+        state.get("passed_poi_ids") or []
+    )
     language = str((state.get("trip_config") or {}).get("language") or DEFAULT_LANGUAGE)
 
     cards = []

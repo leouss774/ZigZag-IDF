@@ -59,16 +59,19 @@ def test_unknown_traits_and_unknown_tags_do_not_create_profile_scores() -> None:
     }
 
     assert propose_swipe_updates({}, active_feedback, base_step=0.1) == {}
-    assert propose_swipe_updates(
-        {Trait.EXPLORATION: TraitEstimate(score=0.5, confidence=1.0)},
-        {
-            "poi-1": SwipeFeedback(
-                direction=SwipeDirection.POSITIVE,
-                poi_tags=("unrecognized",),
-            )
-        },
-        base_step=0.1,
-    ) == {}
+    assert (
+        propose_swipe_updates(
+            {Trait.EXPLORATION: TraitEstimate(score=0.5, confidence=1.0)},
+            {
+                "poi-1": SwipeFeedback(
+                    direction=SwipeDirection.POSITIVE,
+                    poi_tags=("unrecognized",),
+                )
+            },
+            base_step=0.1,
+        )
+        == {}
+    )
 
 
 def test_latest_feedback_replaces_previous_feedback_for_the_same_poi() -> None:
@@ -106,9 +109,7 @@ def test_candidate_steps_accumulate_over_distinct_pois(base_step: float) -> None
         base_step=base_step,
     )
 
-    assert updates[Trait.EXPLORATION].score == pytest.approx(
-        0.5 + 5 * base_step * 0.8
-    )
+    assert updates[Trait.EXPLORATION].score == pytest.approx(0.5 + 5 * base_step * 0.8)
 
 
 @pytest.mark.parametrize("base_step", [-0.01, 1.01, float("nan"), float("inf")])
@@ -157,3 +158,15 @@ def test_feedback_is_clamped_and_preserves_questionnaire_confidence() -> None:
 
     assert updates[Trait.EXPLORATION].score == 1.0
     assert updates[Trait.EXPLORATION].confidence == 0.6
+
+
+def test_cancelling_feedback_still_proposes_the_baseline_score() -> None:
+    baseline = {Trait.CONTEMPLATION: TraitEstimate(score=0.5, confidence=1.0)}
+    active_feedback = {
+        "poi-1": SwipeFeedback(direction=SwipeDirection.POSITIVE, poi_tags=("quiet",)),
+        "poi-2": SwipeFeedback(direction=SwipeDirection.NEGATIVE, poi_tags=("quiet",)),
+    }
+
+    proposed = propose_swipe_updates(baseline, active_feedback, base_step=0.1)
+
+    assert proposed == {Trait.CONTEMPLATION: TraitEstimate(score=0.5, confidence=1.0)}

@@ -17,6 +17,10 @@ class ProfileRecord:
     profile: Profile
     questionnaire_baseline: dict[str, dict[str, float]] = field(default_factory=dict)
     active_swipe_feedback: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # Passed POIs carry no signal but should not be shown again.
+    passed_poi_ids: frozenset[str] = frozenset()
+    # Swipe event IDs already applied, so a retried request is a no-op.
+    processed_event_ids: frozenset[UUID] = frozenset()
 
 
 class ProfileStore(Protocol):
