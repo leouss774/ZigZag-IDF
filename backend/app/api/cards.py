@@ -9,8 +9,6 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from agents.graph.subgraphs.discovery_swipe import build_discovery_swipe_subgraph
-from agents.nodes.card_composer import card_composer_node
-from agents.nodes.ranking import ranking_node
 from backend.app.api.profile import ProfileResponse, StoreDep, get_record_or_404, profile_response
 from personalization.learning import DEFAULT_BASE_STEP
 from shared.schemas.card import Card
@@ -49,15 +47,17 @@ def build_deck(
 ) -> DeckResponse:
     """Discover, rank and compose the next cards, leaving out POIs already swiped."""
     record = get_record_or_404(store, request.profile_id)
-    state: dict[str, Any] = {
-        "profile": record.profile.model_dump(mode="json"),
-        "trip_config": request.trip_config,
-        "pois": discover(request.trip_config),
-        "active_swipe_feedback": record.active_swipe_feedback,
-        "passed_poi_ids": sorted(record.passed_poi_ids),
-    }
-    state |= ranking_node(state)
-    return DeckResponse(cards=card_composer_node(state)["cards"])
+    result = _discovery_swipe.invoke(
+        {
+            "profile": record.profile.model_dump(mode="json"),
+            "questionnaire_baseline": record.questionnaire_baseline,
+            "trip_config": request.trip_config,
+            "pois": discover(request.trip_config),
+            "active_swipe_feedback": record.active_swipe_feedback,
+            "passed_poi_ids": sorted(record.passed_poi_ids),
+        }
+    )
+    return DeckResponse(cards=result["cards"])
 
 
 @router.post("/swipe", response_model=ProfileResponse)
