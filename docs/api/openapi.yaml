@@ -426,6 +426,109 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /profile/questionnaire:
+    get:
+      tags:
+      - profile
+      summary: Get Questionnaire
+      description: Questions to display; trait mappings stay server-side to avoid
+        steering answers.
+      operationId: get_questionnaire_profile_questionnaire_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionnaireView'
+  /profile:
+    post:
+      tags:
+      - profile
+      summary: Create Profile
+      description: Create a profile from questionnaire answers.
+      operationId: create_profile_profile_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionnaireSubmission'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /profile/{profile_id}:
+    get:
+      tags:
+      - profile
+      summary: Get Profile
+      operationId: get_profile_profile__profile_id__get
+      parameters:
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Profile Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /profile/{profile_id}/questionnaire:
+    put:
+      tags:
+      - profile
+      summary: Retake Questionnaire
+      description: Replace the questionnaire baseline; active swipe feedback is replayed
+        on it.
+      operationId: retake_questionnaire_profile__profile_id__questionnaire_put
+      parameters:
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Profile Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionnaireSubmission'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /health:
     get:
       tags:
@@ -444,6 +547,15 @@ paths:
                 title: Response Health Health Get
 components:
   schemas:
+    Archetype:
+      type: string
+      enum:
+      - curious_explorer
+      - contemplative_aesthete
+      - relaxed_wanderer
+      - social_explorer
+      - sociable_adventurer
+      title: Archetype
     HTTPValidationError:
       properties:
         detail:
@@ -624,6 +736,105 @@ components:
       - plan_id
       title: PlanResponse
       description: API representation of a generated or updated itinerary plan.
+    Profile:
+      properties:
+        profile_id:
+          type: string
+          format: uuid
+          title: Profile Id
+        traits:
+          additionalProperties:
+            $ref: '#/components/schemas/TraitEstimate'
+          propertyNames:
+            $ref: '#/components/schemas/Trait'
+          type: object
+          title: Traits
+        primary_archetype:
+          anyOf:
+          - $ref: '#/components/schemas/Archetype'
+          - type: 'null'
+        secondary_archetype:
+          anyOf:
+          - $ref: '#/components/schemas/Archetype'
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      title: Profile
+    ProfileResponse:
+      properties:
+        profile:
+          $ref: '#/components/schemas/Profile'
+        completion:
+          type: number
+          title: Completion
+      type: object
+      required:
+      - profile
+      - completion
+      title: ProfileResponse
+    QuestionKind:
+      type: string
+      enum:
+      - self_assessment
+      - scenario
+      title: QuestionKind
+    QuestionView:
+      properties:
+        question_id:
+          type: string
+          title: Question Id
+        text:
+          type: string
+          title: Text
+        kind:
+          $ref: '#/components/schemas/QuestionKind'
+      type: object
+      required:
+      - question_id
+      - text
+      - kind
+      title: QuestionView
+    QuestionnaireSubmission:
+      properties:
+        answers:
+          additionalProperties:
+            anyOf:
+            - type: integer
+            - type: 'null'
+          type: object
+          title: Answers
+      type: object
+      required:
+      - answers
+      title: QuestionnaireSubmission
+      description: 'Answers keyed by question ID: 1-5, or ``None`` when skipped (never
+        neutral).'
+    QuestionnaireView:
+      properties:
+        questions:
+          items:
+            $ref: '#/components/schemas/QuestionView'
+          type: array
+          title: Questions
+        scale_min:
+          type: integer
+          title: Scale Min
+          default: 1
+        scale_max:
+          type: integer
+          title: Scale Max
+          default: 5
+      type: object
+      required:
+      - questions
+      title: QuestionnaireView
     ReplanRequest:
       properties:
         type:
@@ -662,6 +873,33 @@ components:
       type: object
       title: StepsUpdateRequest
       description: Update locked or excluded POIs and recalculate the plan.
+    Trait:
+      type: string
+      enum:
+      - exploration
+      - sociability
+      - contemplation
+      - aesthetic_sensitivity
+      - novelty_seeking
+      - comfort
+      title: Trait
+    TraitEstimate:
+      properties:
+        score:
+          type: number
+          maximum: 1.0
+          minimum: 0.0
+          title: Score
+        confidence:
+          type: number
+          maximum: 1.0
+          minimum: 0.0
+          title: Confidence
+      type: object
+      required:
+      - score
+      - confidence
+      title: TraitEstimate
     TransitLeg:
       properties:
         mode:
