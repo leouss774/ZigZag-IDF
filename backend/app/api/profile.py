@@ -8,10 +8,16 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
 from agents.graph.subgraphs.onboarding import build_onboarding_subgraph
-from backend.app.services.profile_store import ProfileRecord, ProfileStore, get_profile_store
+from backend.app.services.profile_store import (
+    ProfileConflictError,
+    ProfileRecord,
+    ProfileStore,
+    get_profile_store,
+)
 from personalization.learning import DEFAULT_BASE_STEP
 from personalization.questionnaire import QUESTIONNAIRE, QuestionKind
 from shared.schemas.profile import Profile, QuestionnaireSubmission
+from shared.schemas.swipe import SwipeEvent
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
@@ -69,6 +75,17 @@ def get_record_or_404(store: ProfileStore, profile_id: UUID) -> ProfileRecord:
     return record
 
 
+def save_or_409(
+    store: ProfileStore, record: ProfileRecord, swipe_event: SwipeEvent | None = None
+) -> None:
+    try:
+        store.save(record, swipe_event)
+    except ProfileConflictError as exc:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Profile was modified concurrently; retry"
+        ) from exc
+
+
 @router.get("/questionnaire", response_model=QuestionnaireView)
 def get_questionnaire() -> QuestionnaireView:
     """Questions to display; trait mappings stay server-side to avoid steering answers."""
@@ -83,7 +100,7 @@ def get_questionnaire() -> QuestionnaireView:
 def create_profile(submission: QuestionnaireSubmission, store: StoreDep) -> ProfileResponse:
     """Create a profile from questionnaire answers."""
     record = _run_onboarding(submission, None)
-    store.save(record)
+    save_or_409(store, record)
     return profile_response(record.profile)
 
 
@@ -97,7 +114,6 @@ def retake_questionnaire(
     profile_id: UUID, submission: QuestionnaireSubmission, store: StoreDep
 ) -> ProfileResponse:
     """Replace the questionnaire baseline; active swipe feedback is replayed on it."""
-    with store.exclusive():
-        record = _run_onboarding(submission, get_record_or_404(store, profile_id))
-        store.save(record)
+    record = _run_onboarding(submission, get_record_or_404(store, profile_id))
+    save_or_409(store, record)
     return profile_response(record.profile)

@@ -1,4 +1,4 @@
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi import FastAPI
@@ -114,3 +114,16 @@ def test_unknown_profile_returns_404(client: TestClient) -> None:
 def test_invalid_swipe_action_is_rejected(client: TestClient, profile_id: str) -> None:
     payload = {"profile_id": profile_id, "poi_id": "garden", "action": "maybe"}
     assert client.post("/cards/swipe", json=payload).status_code == 422
+
+
+def test_concurrent_modification_returns_409(client: TestClient, profile_id: str) -> None:
+    store = app.dependency_overrides[get_profile_store]()
+    stale = store.get(UUID(profile_id))
+    swipe(client, profile_id, "garden", "positive")
+
+    def stale_get(_profile_id):
+        return stale
+
+    store.get = stale_get
+    payload = {"profile_id": profile_id, "poi_id": "museum", "action": "negative"}
+    assert client.post("/cards/swipe", json=payload).status_code == 409

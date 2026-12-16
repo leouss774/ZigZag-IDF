@@ -9,7 +9,13 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from agents.graph.subgraphs.discovery_swipe import build_discovery_swipe_subgraph
-from backend.app.api.profile import ProfileResponse, StoreDep, get_record_or_404, profile_response
+from backend.app.api.profile import (
+    ProfileResponse,
+    StoreDep,
+    get_record_or_404,
+    profile_response,
+    save_or_409,
+)
 from personalization.learning import DEFAULT_BASE_STEP
 from shared.schemas.card import Card
 from shared.schemas.profile import Profile
@@ -62,37 +68,34 @@ def build_deck(
 
 @router.post("/swipe", response_model=ProfileResponse)
 def record_swipe(event: SwipeEvent, store: StoreDep) -> ProfileResponse:
-    """Apply a swipe once per ``event_id``; the latest explicit swipe on a POI wins."""
-    with store.exclusive():
-        record = get_record_or_404(store, event.profile_id)
-        if event.event_id in record.processed_event_ids:
-            return profile_response(record.profile)
+    """Apply a swipe once per ``event_id``; the latest explicit swipe on a POI wins.
 
-        processed = record.processed_event_ids | {event.event_id}
-        if event.action is SwipeAction.PASS:
-            record = replace(
-                record,
-                passed_poi_ids=record.passed_poi_ids | {event.poi_id},
-                processed_event_ids=processed,
-            )
-        else:
-            feedback = {
-                **record.active_swipe_feedback,
-                event.poi_id: {"direction": event.action.value, "poi_tags": event.poi_tags},
+    A concurrent change to the same profile returns 409; retrying with the same
+    ``event_id`` is then safe.
+    """
+    record = get_record_or_404(store, event.profile_id)
+    if event.event_id in record.processed_event_ids:
+        return profile_response(record.profile)
+
+    if event.action is SwipeAction.PASS:
+        record = replace(record, passed_poi_ids=record.passed_poi_ids | {event.poi_id})
+    else:
+        feedback = {
+            **record.active_swipe_feedback,
+            event.poi_id: {"direction": event.action.value, "poi_tags": event.poi_tags},
+        }
+        result = _discovery_swipe.invoke(
+            {
+                "profile": record.profile.model_dump(mode="json"),
+                "questionnaire_baseline": record.questionnaire_baseline,
+                "active_swipe_feedback": feedback,
             }
-            result = _discovery_swipe.invoke(
-                {
-                    "profile": record.profile.model_dump(mode="json"),
-                    "questionnaire_baseline": record.questionnaire_baseline,
-                    "active_swipe_feedback": feedback,
-                }
-            )
-            record = replace(
-                record,
-                profile=Profile.model_validate(result["profile"]),
-                active_swipe_feedback=feedback,
-                passed_poi_ids=record.passed_poi_ids - {event.poi_id},
-                processed_event_ids=processed,
-            )
-        store.save(record)
+        )
+        record = replace(
+            record,
+            profile=Profile.model_validate(result["profile"]),
+            active_swipe_feedback=feedback,
+            passed_poi_ids=record.passed_poi_ids - {event.poi_id},
+        )
+    save_or_409(store, record, event)
     return profile_response(record.profile)
