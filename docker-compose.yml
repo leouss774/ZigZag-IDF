@@ -71,6 +71,22 @@ services:
       db-init:
         condition: service_completed_successfully
 
+  frontend:
+    image: node:22
+    working_dir: /app/frontend
+    command: sh -c "npm ci && npx expo start --web --port 8081"
+    volumes:
+      - .:/app
+      # Dependencies stay in a Docker volume, out of the synced project folder.
+      - frontend_node_modules:/app/frontend/node_modules
+    environment:
+      # Read by the browser on the host, hence localhost rather than the service name.
+      EXPO_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "8081:8081"
+    profiles: ["frontend"]
+
 volumes:
   postgres_data:
   redis_data:
+  frontend_node_modules:

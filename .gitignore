@@ -17,5 +17,6 @@ dist/
 node_modules/
 frontend/dist/
 frontend/.cache/
+frontend/.expo/
 .DS_Store
 Thumbs.db
