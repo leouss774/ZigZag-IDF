@@ -10,6 +10,9 @@ from shared.constants import Trait
 from shared.schemas.profile import TraitEstimate
 from shared.schemas.swipe import SwipeDirection
 
+# Provisional: one of the spec's candidates (0.02, 0.05, 0.1), pending calibration.
+DEFAULT_BASE_STEP = 0.05
+
 
 @dataclass(frozen=True)
 class SwipeFeedback:
