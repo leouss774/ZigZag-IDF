@@ -1,8 +1,7 @@
 import pytest
 
 from agents.graph.subgraphs.discovery_swipe import build_discovery_swipe_subgraph
-from data.enrichment.pipeline import enrich_poi
-from data.seeds.loader import load_seed_pois
+from evaluation.metrics import eligible_seed_pois
 from evaluation.personas.catalog import (
     ADJECTIVES_ONLY,
     ALL_PERSONAS,
@@ -95,17 +94,9 @@ def test_swipes_move_traits_in_the_right_direction(persona: Persona) -> None:
         assert updated.traits[trait].score <= profile.traits[trait].score
 
 
-def _eligible_seed_pois(persona: Persona) -> list:
-    """Seed POIs after hard constraints, as discovery would return them."""
-    enriched = [enrich_poi(poi) for poi in load_seed_pois()]
-    if persona.hard_constraints.get("pmr"):
-        enriched = [poi for poi in enriched if poi.accessibility.get("pmr") is True]
-    return [poi.to_shared_poi() for poi in enriched]
-
-
 @pytest.mark.parametrize("persona", MAIN_PERSONAS, ids=_ids)
 def test_top_ranked_seed_poi_carries_a_preferred_tag(persona: Persona) -> None:
-    pois = _eligible_seed_pois(persona)
+    pois = eligible_seed_pois(persona)
     by_id = {poi.id: poi for poi in pois}
 
     top = rank_pois(pois, _profile(persona))[0]
