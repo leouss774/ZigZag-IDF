@@ -27,7 +27,7 @@ def test_higher_affinity_ranks_first() -> None:
     )
 
     assert ids(ranked) == ["park", "museum"]
-    assert ranked[0].affinity == pytest.approx(0.9)
+    assert ranked[0].affinity == pytest.approx((0.9 * 0.9 + 0.5) / (0.9 + 1.0))
 
 
 def test_near_tie_is_broken_by_distance_not_a_real_gap() -> None:

@@ -529,6 +529,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /cards/deck:
+    post:
+      tags:
+      - cards
+      summary: Build Deck
+      description: Discover, rank and compose the next cards, leaving out POIs already
+        swiped.
+      operationId: build_deck_cards_deck_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeckRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /cards/swipe:
+    post:
+      tags:
+      - cards
+      summary: Record Swipe
+      description: Apply a swipe once per ``event_id``; the latest explicit swipe
+        on a POI wins.
+      operationId: record_swipe_cards_swipe_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwipeEvent'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /health:
     get:
       tags:
@@ -556,6 +610,59 @@ components:
       - social_explorer
       - sociable_adventurer
       title: Archetype
+    Card:
+      properties:
+        card_id:
+          type: string
+          format: uuid
+          title: Card Id
+        poi:
+          $ref: '#/components/schemas/POI'
+        explanation:
+          type: string
+          title: Explanation
+          default: ''
+        affinity_score:
+          anyOf:
+          - type: number
+            maximum: 1.0
+            minimum: 0.0
+          - type: 'null'
+          title: Affinity Score
+        matched_traits:
+          items:
+            $ref: '#/components/schemas/Trait'
+          type: array
+          title: Matched Traits
+      type: object
+      required:
+      - poi
+      title: Card
+    DeckRequest:
+      properties:
+        profile_id:
+          type: string
+          format: uuid
+          title: Profile Id
+        trip_config:
+          additionalProperties: true
+          type: object
+          title: Trip Config
+      type: object
+      required:
+      - profile_id
+      title: DeckRequest
+    DeckResponse:
+      properties:
+        cards:
+          items:
+            $ref: '#/components/schemas/Card'
+          type: array
+          title: Cards
+      type: object
+      required:
+      - cards
+      title: DeckResponse
     HTTPValidationError:
       properties:
         detail:
@@ -653,6 +760,32 @@ components:
       type: object
       title: NowModeRequest
       description: Query for immediate nearby activities in the next 2 hours (UC6).
+    POI:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        latitude:
+          type: number
+          title: Latitude
+        longitude:
+          type: number
+          title: Longitude
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+      type: object
+      required:
+      - id
+      - name
+      - latitude
+      - longitude
+      title: POI
     PlanGenerateRequest:
       properties:
         user_id:
@@ -873,6 +1006,45 @@ components:
       type: object
       title: StepsUpdateRequest
       description: Update locked or excluded POIs and recalculate the plan.
+    SwipeAction:
+      type: string
+      enum:
+      - positive
+      - negative
+      - pass
+      title: SwipeAction
+      description: What the user did with a card; ``pass`` carries no preference signal.
+    SwipeEvent:
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          title: Event Id
+        profile_id:
+          type: string
+          format: uuid
+          title: Profile Id
+        poi_id:
+          type: string
+          minLength: 1
+          title: Poi Id
+        action:
+          $ref: '#/components/schemas/SwipeAction'
+        poi_tags:
+          items:
+            type: string
+          type: array
+          title: Poi Tags
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - profile_id
+      - poi_id
+      - action
+      title: SwipeEvent
     Trait:
       type: string
       enum:

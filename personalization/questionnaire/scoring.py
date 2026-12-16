@@ -6,8 +6,7 @@ from shared.schemas.profile import TraitEstimate
 
 _QUESTION_BY_ID = {question.question_id: question for question in QUESTIONNAIRE}
 _QUESTION_COUNT_BY_TRAIT = {
-    trait: sum(trait in question.traits for question in QUESTIONNAIRE)
-    for trait in Trait
+    trait: sum(trait in question.traits for question in QUESTIONNAIRE) for trait in Trait
 }
 
 

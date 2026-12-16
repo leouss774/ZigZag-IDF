@@ -1,5 +1,6 @@
 """User profile routes: questionnaire, profile creation, retake and lookup."""
 
+from dataclasses import replace
 from typing import Annotated
 from uuid import UUID
 
@@ -7,10 +8,16 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
 from agents.graph.subgraphs.onboarding import build_onboarding_subgraph
-from backend.app.services.profile_store import ProfileRecord, ProfileStore, get_profile_store
+from backend.app.services.profile_store import (
+    ProfileConflictError,
+    ProfileRecord,
+    ProfileStore,
+    get_profile_store,
+)
 from personalization.learning import DEFAULT_BASE_STEP
 from personalization.questionnaire import QUESTIONNAIRE, QuestionKind
 from shared.schemas.profile import Profile, QuestionnaireSubmission
+from shared.schemas.swipe import SwipeEvent
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
@@ -37,7 +44,7 @@ class ProfileResponse(BaseModel):
 StoreDep = Annotated[ProfileStore, Depends(get_profile_store)]
 
 
-def _response(profile: Profile) -> ProfileResponse:
+def profile_response(profile: Profile) -> ProfileResponse:
     return ProfileResponse(profile=profile, completion=profile.completion)
 
 
@@ -54,18 +61,29 @@ def _run_onboarding(
         result = _onboarding.invoke(state)
     except ValueError as exc:  # e.g. unknown question IDs
         raise HTTPException(422, str(exc)) from exc
-    return ProfileRecord(
-        profile=Profile.model_validate(result["profile"]),
-        questionnaire_baseline=result["questionnaire_baseline"],
-        active_swipe_feedback=record.active_swipe_feedback if record else {},
-    )
+    profile = Profile.model_validate(result["profile"])
+    baseline = result["questionnaire_baseline"]
+    if record is None:
+        return ProfileRecord(profile=profile, questionnaire_baseline=baseline)
+    return replace(record, profile=profile, questionnaire_baseline=baseline)
 
 
-def _get_or_404(store: ProfileStore, profile_id: UUID) -> ProfileRecord:
+def get_record_or_404(store: ProfileStore, profile_id: UUID) -> ProfileRecord:
     record = store.get(profile_id)
     if record is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Profile not found")
     return record
+
+
+def save_or_409(
+    store: ProfileStore, record: ProfileRecord, swipe_event: SwipeEvent | None = None
+) -> None:
+    try:
+        store.save(record, swipe_event)
+    except ProfileConflictError as exc:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Profile was modified concurrently; retry"
+        ) from exc
 
 
 @router.get("/questionnaire", response_model=QuestionnaireView)
@@ -82,13 +100,13 @@ def get_questionnaire() -> QuestionnaireView:
 def create_profile(submission: QuestionnaireSubmission, store: StoreDep) -> ProfileResponse:
     """Create a profile from questionnaire answers."""
     record = _run_onboarding(submission, None)
-    store.save(record)
-    return _response(record.profile)
+    save_or_409(store, record)
+    return profile_response(record.profile)
 
 
 @router.get("/{profile_id}", response_model=ProfileResponse)
 def get_profile(profile_id: UUID, store: StoreDep) -> ProfileResponse:
-    return _response(_get_or_404(store, profile_id).profile)
+    return profile_response(get_record_or_404(store, profile_id).profile)
 
 
 @router.put("/{profile_id}/questionnaire", response_model=ProfileResponse)
@@ -96,7 +114,6 @@ def retake_questionnaire(
     profile_id: UUID, submission: QuestionnaireSubmission, store: StoreDep
 ) -> ProfileResponse:
     """Replace the questionnaire baseline; active swipe feedback is replayed on it."""
-    with store.exclusive():
-        record = _run_onboarding(submission, _get_or_404(store, profile_id))
-        store.save(record)
-    return _response(record.profile)
+    record = _run_onboarding(submission, get_record_or_404(store, profile_id))
+    save_or_409(store, record)
+    return profile_response(record.profile)

@@ -9,7 +9,8 @@ from shared.schemas.poi import POI
 from shared.schemas.profile import Profile
 
 # Affinities this close count as a near-tie, which travel distance then breaks.
-AFFINITY_TIE_TOLERANCE = 0.05
+# Sized for the shrunk affinity scale, where differences are roughly halved.
+AFFINITY_TIE_TOLERANCE = 0.02
 
 
 @dataclass(frozen=True)
