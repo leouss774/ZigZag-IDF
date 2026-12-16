@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from data.enrichment.categories import classify_poi
 from data.enrichment.dietary import enrich_dietary_and_accessibility
 from data.enrichment.embeddings import compute_poi_embedding
+from data.enrichment.feature_tags import derive_feature_tags
 from data.enrichment.opening_hours import normalize_opening_hours
 from data.enrichment.traits import compute_trait_vector
 from data.models import EnrichedPOI, NormalizedPOI
@@ -26,6 +27,9 @@ def enrich_poi(poi: NormalizedPOI) -> EnrichedPOI:
         enriched_tags.append("outdoor")
     if accessibility.get("pmr") is True and "pmr" not in enriched_tags:
         enriched_tags.append("pmr")
+    for feature_tag in derive_feature_tags(poi, category=category, accessibility=accessibility):
+        if feature_tag not in enriched_tags:
+            enriched_tags.append(feature_tag)
 
     enriched = EnrichedPOI(
         id=poi.id,

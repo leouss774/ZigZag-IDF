@@ -189,6 +189,7 @@
     "raw_types": ["historic=monument", "CulturalSite"],
     "raw_tags": {
       "historic": "monument",
+      "amenity": "place_of_worship",
       "wheelchair": "yes",
       "indoor": "yes"
     },
@@ -256,6 +257,46 @@
     "price_eur": 10.0,
     "indoor": true,
     "description": "Ancienne abbaye cistercienne nichée dans le Val-d'Oise.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  },
+  {
+    "id": "seed:catacombes",
+    "name": "Catacombes de Paris",
+    "latitude": 48.8338,
+    "longitude": 2.3324,
+    "address": "1 Avenue du Colonel Henri Rol-Tanguy, 75014 Paris",
+    "postal_code": "75014",
+    "city": "Paris",
+    "department": "75",
+    "raw_types": ["tourism=museum", "Museum"],
+    "raw_tags": {
+      "tourism": "museum",
+      "wheelchair": "no",
+      "indoor": "yes"
+    },
+    "price_eur": 29.0,
+    "indoor": true,
+    "description": "Ossuaire souterrain insolite dans les anciennes carrières de Paris.",
+    "license": "CC0-1.0 (curated dev fixture)"
+  },
+  {
+    "id": "seed:disneyland-paris",
+    "name": "Disneyland Paris",
+    "latitude": 48.8722,
+    "longitude": 2.7758,
+    "address": "Boulevard de Parc, 77700 Chessy",
+    "postal_code": "77700",
+    "city": "Chessy",
+    "department": "77",
+    "raw_types": ["tourism=theme_park", "ThemePark"],
+    "raw_tags": {
+      "tourism": "theme_park",
+      "wheelchair": "yes",
+      "indoor": "no"
+    },
+    "price_eur": 62.0,
+    "indoor": false,
+    "description": "Parc à thème familial, à partager en groupe.",
     "license": "CC0-1.0 (curated dev fixture)"
   }
 ]

@@ -8,6 +8,7 @@ class SwipeFeedbackState(TypedDict):
 
 class TripState(TypedDict, total=False):
     profile: dict[str, Any]
+    questionnaire_answers: dict[str, int | None]
     questionnaire_baseline: dict[str, dict[str, float]]
     active_swipe_feedback: dict[str, SwipeFeedbackState]
     profile_updates: dict[str, dict[str, float]]

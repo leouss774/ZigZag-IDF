@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, StrictInt, field_validator, model_validator
 
 from shared.constants import Archetype, Trait
 
@@ -23,6 +23,12 @@ class Profile(BaseModel):
     created_at: datetime = Field(default_factory=_utc_now)
     updated_at: datetime = Field(default_factory=_utc_now)
 
+    @property
+    def completion(self) -> float:
+        """Mean confidence over the full trait vocabulary; unknown traits count as 0."""
+        total = sum(estimate.confidence for estimate in self.traits.values())
+        return total / len(Trait)
+
     @field_validator("created_at", "updated_at")
     @classmethod
     def normalize_timestamp_to_utc(cls, value: datetime) -> datetime:
@@ -40,3 +46,17 @@ class Profile(BaseModel):
         ):
             raise ValueError("Primary and secondary archetypes must be different")
         return self
+
+
+class QuestionnaireSubmission(BaseModel):
+    """Answers keyed by question ID: 1-5, or ``None`` when skipped (never neutral)."""
+
+    answers: dict[str, StrictInt | None]
+
+    @field_validator("answers")
+    @classmethod
+    def validate_answer_scale(cls, answers: dict[str, int | None]) -> dict[str, int | None]:
+        for question_id, answer in answers.items():
+            if answer is not None and not 1 <= answer <= 5:
+                raise ValueError(f"Answer for {question_id!r} must be an integer from 1 to 5")
+        return answers
