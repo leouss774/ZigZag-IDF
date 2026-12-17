@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     api_port: int = 8000
     database_url: str = "postgresql+psycopg://zigzag:zigzag@localhost:5432/zigzag"
     redis_url: str = "redis://localhost:6379/0"
+    # Browser origins allowed to call the API (JSON list in the environment);
+    # the default is the Expo web dev server.
+    cors_origins: list[str] = ["http://localhost:8081"]
 
     llm_api_key: str = ""
     places_api_key: str = ""

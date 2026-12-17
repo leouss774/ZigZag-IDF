@@ -1,3 +1,4 @@
+from dataclasses import replace
 from uuid import UUID, uuid4
 
 import pytest
@@ -67,12 +68,9 @@ def test_retake_keeps_identity_and_replays_swipes(
     ]
     record = store.get(UUID(profile_id))
     store.save(
-        type(record)(
-            profile=record.profile,
-            questionnaire_baseline=record.questionnaire_baseline,
-            active_swipe_feedback={
-                "poi-1": {"direction": "negative", "poi_tags": ["quiet"]},
-            },
+        replace(
+            record,
+            active_swipe_feedback={"poi-1": {"direction": "negative", "poi_tags": ["quiet"]}},
         )
     )
 

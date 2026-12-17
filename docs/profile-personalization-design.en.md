@@ -106,6 +106,7 @@ The exact minimum evidence requirements and archetype thresholds still need to b
 - Rank eligible archetypes by pair score. Assign a primary archetype only when it leads the runner-up by at least `0.1`; if the margin is below `0.1`, treat the result as ambiguous and assign none.
 - Assign an optional secondary archetype when the primary-to-runner-up margin is between `0.1` and `0.15`, inclusive.
 - These are provisional v1 thresholds validated against synthetic profiles only; revisit them with real user feedback before treating them as empirically established.
+- The evaluation personas (`evaluation/personas/`) confirm these thresholds: clear profiles get the intended primary and secondary archetypes, while tied, neutral and low-confidence profiles get none.
 
 ## 4. Profile updates and ownership
 
@@ -162,9 +163,9 @@ These values are initial examples, not measured truths; validate them with Dev B
 - Swipe updates do not change questionnaire confidence in the first version.
 - Do not decay older swipe effects over time in the first version; revisit this only if observed data supports preference drift.
 
-The base adjustment size remains to be defined and validated; no numerical update step has been selected. Repeated feedback must replace the prior effective signal, and technical retries must not apply the same update more than once.
+The selected base step is `0.05` (see calibration below). Repeated feedback must replace the prior effective signal, and technical retries must not apply the same update more than once.
 
-### Proposed calibration method
+### Calibration method and result
 
 - Compare candidate base steps such as `0.02`, `0.05`, and `0.1`; these are test candidates, not selected values.
 - Use synthetic profiles with trait scores of `0.2`, `0.5`, and `0.8`, plus a profile with an unknown trait.
@@ -173,12 +174,15 @@ The base adjustment size remains to be defined and validated; no numerical updat
 - Select the smallest step that produces a noticeable adaptation without making the profile shift too quickly.
 - Expected results: scores move in the direction of the feedback; stronger mappings have a stronger effect; scores remain within `[0, 1]`; an unknown trait stays unknown; questionnaire confidence does not change; and replacement recomputes from the questionnaire baseline plus active feedback, without stacking the replaced signal.
 
+**Result** (`python -m evaluation.calibration`): a step is selected if 3 consistent swipes on strongly mapped POIs move a trait by at least `0.1` (noticeable) and a single swipe moves it by less than `0.05` (no flip on one tap). With a `0.8` mapping, `0.02` moves `0.048` after 3 swipes (too little) and `0.1` moves `0.08` after one swipe (too fast); `0.05` moves `0.04` after one swipe and `0.12` after three, so `0.05` is selected.
+
 ## 6. Profile-to-POI affinity
 
 - Apply strict constraints as eligibility filters before computing personalized affinity; do not treat them as soft preference scores.
 - Derive each POI's relevance for a trait from the strongest approved tag-to-trait mapping for that trait.
 - Ignore traits that are unknown in the profile.
-- For each known and relevant trait, use `POI trait relevance × profile trait confidence` as its weight, and compute the weighted mean of the profile trait scores.
+- For each known and relevant trait, use `POI trait relevance × profile trait confidence` as its weight, and compute the weighted mean of the profile trait scores, shrunk towards the neutral score: `(Σ weight × score + 1 × 0.5) / (Σ weight + 1)`.
+- The shrinkage keeps a POI backed by a single matching tag from reaching an extreme affinity on thin evidence; without it, restaurants tagged only `easy_access` outranked cultural sites for a comfort-seeking persona. It tempers evidence and never creates an affinity when there is none.
 - If no known profile trait is mapped to the POI, personalized affinity is unavailable; do not invent a score.
 - If personalization is unavailable, rank eligible POIs by relevance to the trip request and travel efficiency (distance or travel time); do not block recommendations or fabricate profile affinity.
 - Data quality and popularity are not ranking signals in the first version.

@@ -11,6 +11,7 @@ class TripState(TypedDict, total=False):
     questionnaire_answers: dict[str, int | None]
     questionnaire_baseline: dict[str, dict[str, float]]
     active_swipe_feedback: dict[str, SwipeFeedbackState]
+    passed_poi_ids: list[str]
     profile_updates: dict[str, dict[str, float]]
     trip_config: dict[str, Any]
     pois: list[dict[str, Any]]
