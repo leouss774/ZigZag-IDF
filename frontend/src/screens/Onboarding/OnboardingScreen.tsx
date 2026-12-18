@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Answers, ApiClient, ProfileResponse, QuestionnaireView } from '../../api/client';
+import { Button } from '../../components/Button';
+import { Skeleton } from '../../components/Skeleton';
 import { StatusView } from '../../components/StatusView';
 import type { Strings } from '../../i18n';
-import { colors, font, radius, spacing, touchTarget } from '../../theme/tokens';
+import { type InteractionState, transition } from '../../theme/interaction';
+import { colors, font, palette, radius, shadow, spacing, touchTarget } from '../../theme/tokens';
 
 type Props = {
   api: ApiClient;
@@ -51,14 +54,22 @@ export function OnboardingScreen({ api, strings, onComplete }: Props) {
     [api, onComplete],
   );
 
-  if (phase === 'loading') return <StatusView busy message={strings.loading} />;
+  if (phase === 'loading') return <QuestionSkeleton label={strings.loading} />;
   if (phase === 'loadError' || questionnaire === null) {
-    return <StatusView message={strings.loadError} actionLabel={strings.retry} onAction={load} />;
+    return (
+      <StatusView
+        tone="error"
+        message={strings.loadError}
+        actionLabel={strings.retry}
+        onAction={load}
+      />
+    );
   }
   if (phase === 'submitting') return <StatusView busy message={s.submitting} />;
   if (phase === 'submitError') {
     return (
       <StatusView
+        tone="error"
         message={s.submitError}
         actionLabel={strings.retry}
         onAction={() => submit(answers)}
@@ -85,86 +96,196 @@ export function OnboardingScreen({ api, strings, onComplete }: Props) {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title} accessibilityRole="header">
-        {s.title}
-      </Text>
-      {index === 0 && <Text style={styles.muted}>{s.intro}</Text>}
-      <Text style={styles.muted}>{s.progress(index + 1, questions.length)}</Text>
-      <View
-        style={styles.progressTrack}
-        accessibilityRole="progressbar"
-        accessibilityValue={{ min: 0, max: questions.length, now: index }}
-      >
-        <View style={[styles.progressFill, { width: `${(index / questions.length) * 100}%` }]} />
+    <ScrollView contentContainerStyle={styles.page}>
+      <View style={styles.intro}>
+        <Text style={styles.title} accessibilityRole="header">
+          {s.title}
+        </Text>
+        {index === 0 && <Text style={styles.lead}>{s.intro}</Text>}
       </View>
 
-      <Text style={styles.question}>{question.text}</Text>
-
-      <View style={styles.scale}>
-        {scale.map((value, i) => {
-          const selected = answers[question.question_id] === value;
-          return (
-            <Pressable
-              key={value}
-              accessibilityRole="button"
-              accessibilityLabel={s.scaleLabels[i] ?? String(value)}
-              accessibilityState={{ selected }}
-              onPress={() => answer(value)}
-              style={[styles.option, selected && styles.optionSelected]}
-            >
-              <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
-                {s.scaleLabels[i] ?? value}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <View style={styles.footer}>
-        <Pressable
-          accessibilityRole="button"
-          disabled={index === 0}
-          onPress={() => setIndex(index - 1)}
-          style={[styles.link, index === 0 && styles.hidden]}
+      <View role="region" accessibilityLabel={s.title} style={styles.panel}>
+        <View style={styles.progressRow}>
+          <Text style={styles.microLabel}>{s.progress(index + 1, questions.length)}</Text>
+        </View>
+        <View
+          style={styles.progressTrack}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: questions.length, now: index }}
         >
-          <Text style={styles.linkText}>{s.back}</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => answer(null)} style={styles.link}>
-          <Text style={styles.linkText}>{s.skip}</Text>
-        </Pressable>
+          <View style={[styles.progressFill, { width: `${(index / questions.length) * 100}%` }]} />
+        </View>
+
+        <Text style={styles.question}>{question.text}</Text>
+
+        <View style={styles.scale}>
+          {scale.map((value, i) => (
+            <ScaleOption
+              key={value}
+              rank={i + 1}
+              label={s.scaleLabels[i] ?? String(value)}
+              selected={answers[question.question_id] === value}
+              onPress={() => answer(value)}
+            />
+          ))}
+        </View>
+
+        <View style={styles.footer}>
+          <Button
+            variant="ghost"
+            label={s.back}
+            disabled={index === 0}
+            onPress={() => setIndex(index - 1)}
+            style={index === 0 && styles.hidden}
+          />
+          <Button variant="ghost" label={s.skip} onPress={() => answer(null)} />
+        </View>
+      </View>
+    </ScrollView>
+  );
+}
+
+function ScaleOption({
+  rank,
+  label,
+  selected,
+  onPress,
+}: {
+  rank: number;
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={(state) => {
+        const { pressed, hovered } = state as InteractionState;
+        return [
+          styles.option,
+          hovered && !selected && styles.optionHover,
+          selected && styles.optionSelected,
+          pressed && styles.optionPressed,
+        ];
+      }}
+    >
+      <View style={[styles.rank, selected && styles.rankSelected]}>
+        <Text style={[styles.rankText, selected && styles.rankTextSelected]}>{rank}</Text>
+      </View>
+      <Text style={[styles.optionText, selected && styles.optionTextSelected]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function QuestionSkeleton({ label }: { label: string }) {
+  return (
+    <View style={styles.page}>
+      <Text style={styles.microLabel} accessibilityLiveRegion="polite" role="status">
+        {label}
+      </Text>
+      <View style={styles.panel}>
+        <Skeleton width="30%" height={12} />
+        <Skeleton height={6} rounded={radius.pill} />
+        <Skeleton width="80%" height={26} />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} height={touchTarget} />
+        ))}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: spacing.lg, gap: spacing.md },
-  title: { fontSize: font.heading, fontWeight: '700', color: colors.text },
-  muted: { fontSize: font.small, color: colors.textMuted },
-  progressTrack: { height: 6, borderRadius: radius.pill, backgroundColor: colors.border },
-  progressFill: { height: 6, borderRadius: radius.pill, backgroundColor: colors.primary },
-  question: {
-    fontSize: font.title,
-    lineHeight: 30,
-    color: colors.text,
-    marginVertical: spacing.md,
+  page: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: 680,
+    alignSelf: 'center',
+    gap: spacing.lg,
+    padding: spacing.lg,
   },
-  scale: { gap: spacing.sm },
-  option: {
-    minHeight: touchTarget,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
+  intro: { gap: spacing.sm },
+  title: {
+    fontSize: font.heading,
+    fontWeight: '700',
+    color: colors.heading,
+    fontFamily: font.family,
+  },
+  lead: { fontSize: font.body, lineHeight: 24, color: colors.text, fontFamily: font.family },
+  panel: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    boxShadow: shadow.sm,
   },
+  progressRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  microLabel: {
+    fontSize: font.micro,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: colors.textMuted,
+    fontFamily: font.family,
+  },
+  progressTrack: {
+    height: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.border,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: 6,
+    borderRadius: radius.pill,
+    backgroundColor: palette.cyan,
+    ...transition('width'),
+  },
+  question: {
+    fontSize: font.title + 2,
+    lineHeight: 32,
+    fontWeight: '600',
+    color: colors.heading,
+    marginVertical: spacing.sm,
+    fontFamily: font.family,
+  },
+  scale: { gap: spacing.sm },
+  option: {
+    minHeight: touchTarget + 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    ...transition('background-color', 'border-color', 'transform'),
+  },
+  optionHover: { borderColor: colors.accent, backgroundColor: colors.primarySoft },
   optionSelected: { borderColor: colors.primary, backgroundColor: colors.primary },
-  optionText: { fontSize: font.body, color: colors.text },
+  optionPressed: { transform: [{ scale: 0.99 }] },
+  rank: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.neutralSoft,
+  },
+  rankSelected: { backgroundColor: colors.onPrimary },
+  rankText: { fontSize: font.small, fontWeight: '700', color: colors.textMuted },
+  rankTextSelected: { color: colors.primary },
+  optionText: { flex: 1, fontSize: font.body, color: colors.text, fontFamily: font.family },
   optionTextSelected: { color: colors.onPrimary, fontWeight: '600' },
-  footer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto' },
-  link: { minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.sm },
-  linkText: { fontSize: font.body, color: colors.primary, fontWeight: '600' },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: spacing.sm,
+  },
   hidden: { opacity: 0 },
 });
