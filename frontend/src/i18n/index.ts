@@ -1,6 +1,12 @@
 /** UI strings. Questionnaire texts and card explanations come from the API. */
 
 const fr = {
+  app: {
+    name: 'Zigzag IDF',
+    tagline: 'Vos sorties en Île-de-France, à votre image',
+    nav: 'Étapes',
+    steps: { profile: 'Votre profil', discover: 'Découverte' },
+  },
   loading: 'Chargement…',
   retry: 'Réessayer',
   loadError: 'Impossible de joindre le serveur.',
@@ -30,6 +36,18 @@ const fr = {
     reload: 'Rechercher de nouveaux lieux',
     saveError: "Certains choix n'ont pas été enregistrés.",
     resend: 'Renvoyer',
+    why: 'Pourquoi ce lieu',
+    match: (percent: number) => `${percent} % pour vous`,
+    sessionTitle: 'Cette session',
+    liked: 'Aimés',
+    rejected: 'Écartés',
+    passed: 'Passés',
+    gesturesTitle: 'Gestes',
+    gestures: {
+      right: "À droite : j'aime",
+      left: 'À gauche : pas pour moi',
+      up: 'Vers le haut : passer',
+    },
   },
   tags: {
     less_touristy: 'Hors des sentiers battus',
@@ -45,6 +63,12 @@ const fr = {
 export type Strings = typeof fr;
 
 const en: Strings = {
+  app: {
+    name: 'Zigzag IDF',
+    tagline: 'Outings in Île-de-France that suit you',
+    nav: 'Steps',
+    steps: { profile: 'Your profile', discover: 'Discover' },
+  },
   loading: 'Loading…',
   retry: 'Retry',
   loadError: 'Cannot reach the server.',
@@ -68,6 +92,14 @@ const en: Strings = {
     reload: 'Look for new places',
     saveError: 'Some choices were not saved.',
     resend: 'Send again',
+    why: 'Why this place',
+    match: (percent) => `${percent}% match`,
+    sessionTitle: 'This session',
+    liked: 'Liked',
+    rejected: 'Rejected',
+    passed: 'Passed',
+    gesturesTitle: 'Gestures',
+    gestures: { right: 'Right: like', left: 'Left: not for me', up: 'Up: pass' },
   },
   tags: {
     less_touristy: 'Off the beaten track',

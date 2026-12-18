@@ -1,27 +1,41 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, font, radius, spacing, touchTarget } from '../theme/tokens';
+import { colors, font, spacing } from '../theme/tokens';
+import { Button } from './Button';
+
+type Tone = 'info' | 'empty' | 'error';
 
 type Props = {
   message: string;
+  tone?: Tone;
+  /** Kept for loading states that are not worth a skeleton: shows a neutral marker. */
   busy?: boolean;
   actionLabel?: string;
   onAction?: () => void;
 };
 
-/** Centered loading, error or empty state, with an optional action. */
-export function StatusView({ message, busy = false, actionLabel, onAction }: Props) {
+const TONES: Record<Tone, { glyph: string; color: string; background: string }> = {
+  info: { glyph: '…', color: colors.primary, background: colors.primarySoft },
+  empty: { glyph: '✓', color: colors.positive, background: colors.positiveSoft },
+  error: { glyph: '!', color: colors.error, background: colors.errorSoft },
+};
+
+/** Centered empty, error or progress state, with an icon and an optional action. */
+export function StatusView({ message, tone = 'info', busy = false, actionLabel, onAction }: Props) {
+  const t = TONES[busy ? 'info' : tone];
   return (
     <View style={styles.container}>
-      {busy && <ActivityIndicator color={colors.primary} />}
-      <Text style={styles.message} accessibilityLiveRegion="polite">
+      <View
+        style={[styles.icon, { backgroundColor: t.background }]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Text style={[styles.glyph, { color: t.color }]}>{t.glyph}</Text>
+      </View>
+      <Text style={styles.message} accessibilityLiveRegion="polite" role="status">
         {message}
       </Text>
-      {actionLabel && onAction && (
-        <Pressable accessibilityRole="button" onPress={onAction} style={styles.button}>
-          <Text style={styles.buttonText}>{actionLabel}</Text>
-        </Pressable>
-      )}
+      {actionLabel && onAction && <Button label={actionLabel} onPress={onAction} />}
     </View>
   );
 }
@@ -34,13 +48,20 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
   },
-  message: { fontSize: font.body, color: colors.text, textAlign: 'center' },
-  button: {
-    minHeight: touchTarget,
+  icon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
   },
-  buttonText: { color: colors.onPrimary, fontSize: font.body, fontWeight: '600' },
+  glyph: { fontSize: 24, fontWeight: '700' },
+  message: {
+    maxWidth: 360,
+    fontSize: font.body,
+    lineHeight: 24,
+    color: colors.text,
+    textAlign: 'center',
+    fontFamily: font.family,
+  },
 });
