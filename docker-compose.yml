@@ -74,7 +74,13 @@ services:
   frontend:
     image: node:22
     working_dir: /app/frontend
-    command: sh -c "npm ci && npx expo start --web --port 8081"
+    # Reinstall only when package-lock.json changed since the last install
+    # (its hash is kept in the node_modules volume), so restarts take seconds.
+    command: >-
+      sh -c "sha256sum package-lock.json > /tmp/lock.sha
+      && (cmp -s /tmp/lock.sha node_modules/.lock.sha
+      || (npm ci && cp /tmp/lock.sha node_modules/.lock.sha))
+      && npx expo start --web --port 8081"
     volumes:
       - .:/app
       # Dependencies stay in a Docker volume, out of the synced project folder.
