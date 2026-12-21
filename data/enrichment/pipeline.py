@@ -37,6 +37,7 @@ def enrich_poi(poi: NormalizedPOI) -> EnrichedPOI:
         category=category,
         subcategory=subcategory,
         description=poi.description,
+        image_url=poi.image_url,
         latitude=poi.latitude,
         longitude=poi.longitude,
         address=poi.address,

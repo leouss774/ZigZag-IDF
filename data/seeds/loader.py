@@ -32,6 +32,7 @@ def load_seed_pois(path: Path | None = None) -> list[NormalizedPOI]:
             raw_tags=dict(row.get("raw_tags", {})),
             tags=[t.lower() for t in row.get("raw_types", [])],
             description=row.get("description"),
+            image_url=row.get("image_url"),
             address=row.get("address"),
             postal_code=row.get("postal_code"),
             city=row.get("city"),

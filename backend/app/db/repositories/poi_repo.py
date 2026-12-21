@@ -25,6 +25,7 @@ def _record_to_dict(row: POIRecord) -> dict[str, Any]:
         "category": row.category,
         "subcategory": row.subcategory,
         "description": row.description,
+        "image_url": row.image_url,
         "latitude": row.latitude,
         "longitude": row.longitude,
         "address": row.address,
@@ -49,6 +50,11 @@ def _record_to_dict(row: POIRecord) -> dict[str, Any]:
     }
 
 
+def _clip(value: str | None, column: str) -> str | None:
+    """Cut free-text source values (e.g. OSM tags) to the column's length."""
+    return value[: POIRecord.__table__.c[column].type.length] if value else value
+
+
 def upsert_pois(session: Session, pois: Sequence[EnrichedPOI], batch_size: int = 250) -> int:
     """Idempotently upsert enriched POIs into PostgreSQL/PostGIS."""
     if not pois:
@@ -61,18 +67,19 @@ def upsert_pois(session: Session, pois: Sequence[EnrichedPOI], batch_size: int =
         rows = [
             {
                 "id": poi.id,
-                "name": poi.name,
+                "name": _clip(poi.name, "name"),
                 "category": poi.category,
-                "subcategory": poi.subcategory,
+                "subcategory": _clip(poi.subcategory, "subcategory"),
                 "description": poi.description,
+                "image_url": poi.image_url,
                 "latitude": poi.latitude,
                 "longitude": poi.longitude,
                 "geom": func.ST_SetSRID(func.ST_MakePoint(poi.longitude, poi.latitude), 4326),
-                "address": poi.address,
-                "postal_code": poi.postal_code,
-                "city": poi.city,
+                "address": _clip(poi.address, "address"),
+                "postal_code": _clip(poi.postal_code, "postal_code"),
+                "city": _clip(poi.city, "city"),
                 "department": poi.department,
-                "opening_hours_raw": poi.opening_hours_raw,
+                "opening_hours_raw": _clip(poi.opening_hours_raw, "opening_hours_raw"),
                 "opening_hours": poi.opening_hours,
                 "typical_duration_min": poi.typical_duration_min,
                 "price_eur": poi.price_eur,
@@ -86,7 +93,7 @@ def upsert_pois(session: Session, pois: Sequence[EnrichedPOI], batch_size: int =
                 "source": poi.source,
                 "source_id": poi.source_id,
                 "sources_provenance": poi.sources_provenance,
-                "license": poi.license,
+                "license": _clip(poi.license, "license"),
                 "last_verified": poi.last_verified,
                 "created_at": now,
                 "updated_at": now,
@@ -102,6 +109,8 @@ def upsert_pois(session: Session, pois: Sequence[EnrichedPOI], batch_size: int =
                 "category": excluded.category,
                 "subcategory": excluded.subcategory,
                 "description": excluded.description,
+                # A failed photo lookup must not erase a photo already stored.
+                "image_url": func.coalesce(excluded.image_url, POIRecord.image_url),
                 "latitude": excluded.latitude,
                 "longitude": excluded.longitude,
                 "geom": excluded.geom,
@@ -165,6 +174,7 @@ def search_pois(
     require_pmr: bool = False,
     indoor_only: bool = False,
     limit: int = 50,
+    prefer_images: bool = False,
     cache: RedisCache | None = None,
 ) -> list[dict[str, Any]]:
     """Query POIs using PostGIS spatial distance and strict dietary/PMR filters."""
@@ -178,6 +188,7 @@ def search_pois(
         "pmr": require_pmr,
         "indoor": indoor_only,
         "limit": limit,
+        "prefer_images": prefer_images,
     }
     cache_key = build_cache_key("poi", "query", hash_params(filter_params))
     if cache is not None:
@@ -186,6 +197,9 @@ def search_pois(
             return cached
 
     stmt = select(POIRecord)
+    if prefer_images:
+        # Places with a photo come first; distance orders each group.
+        stmt = stmt.order_by(POIRecord.image_url.is_(None))
     if categories:
         stmt = stmt.where(POIRecord.category.in_(list(categories)))
     if departments:

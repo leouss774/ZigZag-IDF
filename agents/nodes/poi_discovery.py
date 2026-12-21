@@ -22,6 +22,8 @@ def run_poi_discovery(
     state: dict[str, Any],
     *,
     places_client: PlacesClient | None = None,
+    limit: int = 30,
+    prefer_images: bool = False,
 ) -> dict[str, Any]:
     """Fetch candidate cultural, nature, and leisure POIs from PostGIS/pgvector."""
     trip = state.get("trip_config") or {}
@@ -46,7 +48,7 @@ def run_poi_discovery(
             categories=DISCOVERY_CATEGORIES,
             require_pmr=require_pmr,
             indoor_only=indoor_only,
-            limit=30,
+            limit=limit,
         )
     else:
         found = client.search_pois(
@@ -57,7 +59,8 @@ def run_poi_discovery(
             departments=departments,
             require_pmr=require_pmr,
             indoor_only=indoor_only,
-            limit=30,
+            limit=limit,
+            prefer_images=prefer_images,
         )
 
     existing = {str(p["id"]): p for p in state.get("pois", []) if "id" in p}

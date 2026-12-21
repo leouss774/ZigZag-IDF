@@ -507,6 +507,12 @@ export interface components {
             longitude: number;
             /** Tags */
             tags?: string[];
+            /** Category */
+            category?: string | null;
+            /** City */
+            city?: string | null;
+            /** Image Url */
+            image_url?: string | null;
         };
         /**
          * PlanGenerateRequest
