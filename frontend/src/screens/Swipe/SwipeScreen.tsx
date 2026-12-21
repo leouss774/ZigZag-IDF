@@ -218,7 +218,9 @@ export function SwipeScreen({ api, strings, profileId, tripConfig = {} }: Props)
           </View>
           {current !== undefined && (
             <View style={styles.track} accessibilityElementsHidden>
-              <View style={[styles.trackFill, { width: `${((index + 1) / cards.length) * 100}%` }]} />
+              <View
+                style={[styles.trackFill, { width: `${((index + 1) / cards.length) * 100}%` }]}
+              />
             </View>
           )}
 
@@ -317,11 +319,7 @@ function ActionButton({
 }) {
   const main = action === 'positive';
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => onPress(action)}
-      style={styles.action}
-    >
+    <Pressable accessibilityRole="button" onPress={() => onPress(action)} style={styles.action}>
       {(state) => {
         const { pressed, hovered } = state as InteractionState;
         return (
@@ -446,7 +444,12 @@ const styles = StyleSheet.create({
   legendGlyph: { fontWeight: '700', color: colors.heading },
   legendText: { flex: 1, fontSize: font.small, color: colors.text, fontFamily: font.family },
   skeletonTags: { flexDirection: 'row', gap: spacing.sm, marginTop: 'auto' },
-  actions: { flexDirection: 'row', justifyContent: 'center', gap: spacing.lg, marginTop: spacing.sm },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: spacing.lg,
+    marginTop: spacing.sm,
+  },
   action: { alignItems: 'center', gap: spacing.xs, minWidth: 80 },
   circle: {
     width: CIRCLE,
