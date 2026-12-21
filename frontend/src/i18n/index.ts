@@ -114,7 +114,7 @@ const en: Strings = {
 
 export type Language = 'fr' | 'en';
 
-export const DEFAULT_LANGUAGE: Language = 'fr';
+export const DEFAULT_LANGUAGE: Language = 'en';
 
 export function strings(language: Language = DEFAULT_LANGUAGE): Strings {
   return language === 'en' ? en : fr;
