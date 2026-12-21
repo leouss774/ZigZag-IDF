@@ -779,6 +779,21 @@ components:
             type: string
           type: array
           title: Tags
+        category:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+        city:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: City
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
       type: object
       required:
       - id

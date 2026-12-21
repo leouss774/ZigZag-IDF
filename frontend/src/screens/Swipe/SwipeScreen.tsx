@@ -11,17 +11,15 @@ import {
 
 import type { ApiClient, Card, SwipeAction, SwipeRequest, TripConfig } from '../../api/client';
 import { newEventId } from '../../api/ids';
-import { Button } from '../../components/Button';
-import { KpiCard } from '../../components/KpiCard';
 import { PoiCard } from '../../components/PoiCard';
 import { Skeleton } from '../../components/Skeleton';
 import { StatusView } from '../../components/StatusView';
 import type { Strings } from '../../i18n';
+import { type InteractionState, transition } from '../../theme/interaction';
 import {
   breakpoints,
   colors,
   font,
-  palette,
   radius,
   shadow,
   spacing,
@@ -40,12 +38,9 @@ type Phase = 'loading' | 'loadError' | 'ready' | 'empty';
 
 const EXIT_DURATION_MS = 180;
 
-/** Look of each decision: action buttons, drag stamps and session counters share it. */
-const ACTIONS: Record<SwipeAction, { glyph: string; color: string; soft: string }> = {
-  negative: { glyph: '✕', color: colors.negative, soft: colors.negativeSoft },
-  pass: { glyph: '↑', color: colors.neutral, soft: colors.neutralSoft },
-  positive: { glyph: '♥', color: colors.positive, soft: colors.positiveSoft },
-};
+/** Glyph of each decision, shared by the action buttons, drag stamps and legend. */
+const GLYPHS: Record<SwipeAction, string> = { negative: '✕', pass: '↑', positive: '♥' };
+const ORDER: SwipeAction[] = ['negative', 'pass', 'positive'];
 
 /**
  * Personalized deck: right = like, left = reject, up = pass, with buttons as an
@@ -178,23 +173,30 @@ export function SwipeScreen({ api, strings, profileId, tripConfig = {} }: Props)
     }),
   };
 
-  const stats = (
-    <View style={styles.kpis}>
-      <KpiCard label={s.liked} value={counts.positive} accent={palette.teal} />
-      <KpiCard label={s.rejected} value={counts.negative} accent={palette.crimson} />
-      <KpiCard label={s.passed} value={counts.pass} accent={palette.slate500} />
+  const session = (
+    <View style={styles.session}>
+      {(
+        [
+          ['positive', s.liked],
+          ['negative', s.rejected],
+          ['pass', s.passed],
+        ] as const
+      ).map(([action, label]) => (
+        <View
+          key={action}
+          style={styles.stat}
+          accessible
+          accessibilityLabel={`${label}, ${counts[action]}`}
+        >
+          <Text style={styles.statValue}>{counts[action]}</Text>
+          <Text style={styles.statLabel}>{label}</Text>
+        </View>
+      ))}
     </View>
   );
 
   return (
     <View style={styles.page}>
-      <View style={styles.pageHeader}>
-        <Text style={styles.title} accessibilityRole="header">
-          {s.title}
-        </Text>
-        {!wide && current !== undefined && <Text style={styles.hint}>{s.hint}</Text>}
-      </View>
-
       {failed.length > 0 && (
         <View style={styles.banner} role="alert" accessibilityLiveRegion="polite">
           <Text style={styles.bannerText}>{s.saveError}</Text>
@@ -206,7 +208,19 @@ export function SwipeScreen({ api, strings, profileId, tripConfig = {} }: Props)
 
       <View style={[styles.layout, wide && styles.layoutWide]}>
         <View role="region" accessibilityLabel={s.title} style={styles.deckColumn}>
-          {!wide && stats}
+          <View style={styles.pageHeader}>
+            <Text style={styles.title} accessibilityRole="header">
+              {s.title}
+            </Text>
+            {current !== undefined && (
+              <Text style={styles.counter}>{s.position(index + 1, cards.length)}</Text>
+            )}
+          </View>
+          {current !== undefined && (
+            <View style={styles.track} accessibilityElementsHidden>
+              <View style={[styles.trackFill, { width: `${((index + 1) / cards.length) * 100}%` }]} />
+            </View>
+          )}
 
           {phase === 'loading' && <DeckSkeleton label={strings.loading} />}
           {phase === 'loadError' && (
@@ -223,33 +237,35 @@ export function SwipeScreen({ api, strings, profileId, tripConfig = {} }: Props)
 
           {current !== undefined && (
             <>
-              <Animated.View
-                key={current.card_id ?? current.poi.id}
-                style={[
-                  styles.deck,
-                  { transform: [...position.getTranslateTransform(), { rotate }] },
-                ]}
-                {...panResponder.panHandlers}
-              >
-                <PoiCard card={current} strings={strings} />
-                {(Object.keys(ACTIONS) as SwipeAction[]).map((action) => (
-                  <Animated.View
-                    key={action}
-                    pointerEvents="none"
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                    style={[
-                      styles.stamp,
-                      styles[`stamp_${action}`],
-                      { borderColor: ACTIONS[action].color, opacity: stampOpacity[action] },
-                    ]}
-                  >
-                    <Text style={[styles.stampGlyph, { color: ACTIONS[action].color }]}>
-                      {ACTIONS[action].glyph}
-                    </Text>
-                  </Animated.View>
-                ))}
-              </Animated.View>
+              <View style={styles.deck}>
+                {/* Edge of the next card, hinting that there is more to see. */}
+                {index + 1 < cards.length && <View style={styles.underCard} />}
+                <Animated.View
+                  key={current.card_id ?? current.poi.id}
+                  style={[
+                    styles.top,
+                    { transform: [...position.getTranslateTransform(), { rotate }] },
+                  ]}
+                  {...panResponder.panHandlers}
+                >
+                  <PoiCard card={current} strings={strings} />
+                  {ORDER.map((action) => (
+                    <Animated.View
+                      key={action}
+                      pointerEvents="none"
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                      style={[
+                        styles.stamp,
+                        styles[`stamp_${action}`],
+                        { opacity: stampOpacity[action] },
+                      ]}
+                    >
+                      <Text style={styles.stampGlyph}>{GLYPHS[action]}</Text>
+                    </Animated.View>
+                  ))}
+                </Animated.View>
+              </View>
               <View style={styles.actions}>
                 <ActionButton action="negative" label={s.reject} onPress={decide} />
                 <ActionButton action="pass" label={s.pass} onPress={decide} />
@@ -257,12 +273,15 @@ export function SwipeScreen({ api, strings, profileId, tripConfig = {} }: Props)
               </View>
             </>
           )}
+          {!wide && session}
         </View>
 
         {wide && (
           <View role="complementary" style={styles.side}>
-            <Text style={styles.microLabel}>{s.sessionTitle}</Text>
-            {stats}
+            <View style={styles.panel}>
+              <Text style={styles.microLabel}>{s.sessionTitle}</Text>
+              {session}
+            </View>
             <View style={styles.panel}>
               <Text style={styles.microLabel}>{s.gesturesTitle}</Text>
               {(
@@ -273,10 +292,8 @@ export function SwipeScreen({ api, strings, profileId, tripConfig = {} }: Props)
                 ] as const
               ).map(([action, text]) => (
                 <View key={action} style={styles.legendRow}>
-                  <View style={[styles.legendIcon, { backgroundColor: ACTIONS[action].soft }]}>
-                    <Text style={[styles.legendGlyph, { color: ACTIONS[action].color }]}>
-                      {ACTIONS[action].glyph}
-                    </Text>
+                  <View style={styles.legendIcon}>
+                    <Text style={styles.legendGlyph}>{GLYPHS[action]}</Text>
                   </View>
                   <Text style={styles.legendText}>{text}</Text>
                 </View>
@@ -298,20 +315,37 @@ function ActionButton({
   label: string;
   onPress: (action: SwipeAction) => void;
 }) {
-  const { glyph, color } = ACTIONS[action];
+  const main = action === 'positive';
   return (
-    <Button
-      variant="outline"
-      color={color}
-      label={label}
+    <Pressable
+      accessibilityRole="button"
       onPress={() => onPress(action)}
-      icon={
-        <Text style={[styles.actionGlyph, { color }]} accessibilityElementsHidden>
-          {glyph}
-        </Text>
-      }
       style={styles.action}
-    />
+    >
+      {(state) => {
+        const { pressed, hovered } = state as InteractionState;
+        return (
+          <>
+            <View
+              style={[
+                styles.circle,
+                main && styles.circleMain,
+                hovered && (main ? styles.circleMainHover : styles.circleHover),
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text
+                style={[styles.actionGlyph, main && styles.actionGlyphMain]}
+                accessibilityElementsHidden
+              >
+                {GLYPHS[action]}
+              </Text>
+            </View>
+            <Text style={styles.actionLabel}>{label}</Text>
+          </>
+        );
+      }}
+    </Pressable>
   );
 }
 
@@ -322,8 +356,8 @@ function DeckSkeleton({ label }: { label: string }) {
         {label}
       </Text>
       <View style={[styles.panel, styles.deck]}>
+        <Skeleton height={220} />
         <Skeleton width="65%" height={28} />
-        <Skeleton width={110} height={24} rounded={radius.pill} />
         <Skeleton height={14} />
         <Skeleton width="85%" height={14} />
         <View style={styles.skeletonTags}>
@@ -334,7 +368,7 @@ function DeckSkeleton({ label }: { label: string }) {
       <View style={styles.actions}>
         {[0, 1, 2].map((i) => (
           <View key={i} style={styles.action}>
-            <Skeleton height={touchTarget} />
+            <Skeleton width={CIRCLE} height={CIRCLE} rounded={radius.pill} />
           </View>
         ))}
       </View>
@@ -342,25 +376,48 @@ function DeckSkeleton({ label }: { label: string }) {
   );
 }
 
-const STAMP_SIZE = 64;
+const STAMP_SIZE = 72;
+const CIRCLE = 60;
 
 const styles = StyleSheet.create({
-  page: { flex: 1, gap: spacing.md, padding: spacing.lg },
-  pageHeader: { gap: spacing.xs },
+  page: { flex: 1, gap: spacing.md, padding: spacing.md },
+  layout: { flex: 1, flexDirection: 'column', gap: spacing.xl },
+  layoutWide: { flexDirection: 'row', justifyContent: 'center', alignItems: 'stretch' },
+  deckColumn: { flex: 1, gap: spacing.md, maxWidth: 460, width: '100%', alignSelf: 'center' },
+  deckColumnInner: { flex: 1, gap: spacing.md },
+  pageHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   title: {
     fontSize: font.heading,
     fontWeight: '700',
     color: colors.heading,
     fontFamily: font.family,
   },
-  hint: { fontSize: font.small, lineHeight: 20, color: colors.textMuted, fontFamily: font.family },
-  layout: { flex: 1, gap: spacing.lg },
-  layoutWide: { flexDirection: 'row', alignItems: 'stretch' },
-  deckColumn: { flex: 1, gap: spacing.md, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  deckColumnInner: { flex: 1, gap: spacing.md },
-  deck: { flex: 1, minHeight: 280 },
-  side: { width: 320, gap: spacing.md },
-  kpis: { flexDirection: 'row', gap: spacing.sm },
+  counter: { fontSize: font.small, color: colors.textMuted, fontFamily: font.family },
+  track: { height: 4, borderRadius: radius.pill, backgroundColor: colors.border },
+  trackFill: { height: 4, borderRadius: radius.pill, backgroundColor: colors.primary },
+  deck: { flex: 1, minHeight: 380, maxHeight: 640 },
+  top: { flex: 1 },
+  underCard: {
+    position: 'absolute',
+    left: spacing.md,
+    right: spacing.md,
+    bottom: -spacing.sm,
+    height: spacing.xl,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  side: { width: 300, gap: spacing.md },
+  session: { flexDirection: 'row', gap: spacing.sm },
+  stat: { flex: 1, alignItems: 'center' },
+  statValue: {
+    fontSize: font.title,
+    fontWeight: '700',
+    color: colors.heading,
+    fontFamily: font.family,
+  },
+  statLabel: { fontSize: font.micro, color: colors.textMuted, fontFamily: font.family },
   panel: {
     gap: spacing.md,
     padding: spacing.lg,
@@ -368,7 +425,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    boxShadow: shadow.sm,
   },
   microLabel: {
     fontSize: font.micro,
@@ -385,27 +441,47 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.neutralSoft,
   },
-  legendGlyph: { fontWeight: '700' },
+  legendGlyph: { fontWeight: '700', color: colors.heading },
   legendText: { flex: 1, fontSize: font.small, color: colors.text, fontFamily: font.family },
   skeletonTags: { flexDirection: 'row', gap: spacing.sm, marginTop: 'auto' },
-  actions: { flexDirection: 'row', gap: spacing.sm },
-  action: { flex: 1 },
-  actionGlyph: { fontSize: font.title, fontWeight: '700' },
+  actions: { flexDirection: 'row', justifyContent: 'center', gap: spacing.lg, marginTop: spacing.sm },
+  action: { alignItems: 'center', gap: spacing.xs, minWidth: 80 },
+  circle: {
+    width: CIRCLE,
+    height: CIRCLE,
+    borderRadius: CIRCLE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    boxShadow: shadow.md,
+    ...transition('background-color', 'transform'),
+  },
+  circleHover: { backgroundColor: colors.neutralSoft },
+  circleMain: { backgroundColor: colors.primary, borderColor: colors.primary },
+  circleMainHover: { backgroundColor: colors.primaryHover },
+  pressed: { transform: [{ scale: 0.94 }] },
+  actionGlyph: { fontSize: 24, fontWeight: '700', color: colors.heading },
+  actionGlyphMain: { color: colors.onPrimary },
+  actionLabel: { fontSize: font.small, color: colors.textMuted, fontFamily: font.family },
   stamp: {
     position: 'absolute',
     width: STAMP_SIZE,
     height: STAMP_SIZE,
     borderRadius: STAMP_SIZE / 2,
     borderWidth: 3,
+    borderColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
   },
-  stamp_positive: { top: spacing.xl, left: spacing.lg },
-  stamp_negative: { top: spacing.xl, right: spacing.lg },
-  stamp_pass: { bottom: spacing.xl, alignSelf: 'center' },
-  stampGlyph: { fontSize: 30, fontWeight: '800' },
+  stamp_positive: { top: spacing.xxl, left: spacing.lg },
+  stamp_negative: { top: spacing.xxl, right: spacing.lg },
+  stamp_pass: { bottom: spacing.xxl, alignSelf: 'center' },
+  stampGlyph: { fontSize: 32, fontWeight: '800', color: colors.primary },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',

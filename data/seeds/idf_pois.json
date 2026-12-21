@@ -1,6 +1,7 @@
 [
   {
     "id": "seed:louvre",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Louvre_Museum_Wikimedia_Commons.jpg?width=960",
     "name": "Musée du Louvre",
     "latitude": 48.8606,
     "longitude": 2.3376,
@@ -23,6 +24,7 @@
   },
   {
     "id": "seed:orsay",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Mus%C3%A9e_d%27Orsay%2C_North-West_view%2C_Paris_7e_140402.jpg?width=960",
     "name": "Musée d'Orsay",
     "latitude": 48.8600,
     "longitude": 2.3266,
@@ -45,6 +47,7 @@
   },
   {
     "id": "seed:jardin-luxembourg",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/LuxembourgMontparnasse.JPG?width=960",
     "name": "Jardin du Luxembourg",
     "latitude": 48.8462,
     "longitude": 2.3372,
@@ -114,6 +117,7 @@
   },
   {
     "id": "seed:chateau-versailles",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Versailles_Palace_%28FRA%29_%E2%80%93_Equestrian_Olympic_Venue.jpg?width=960",
     "name": "Château de Versailles",
     "latitude": 48.8049,
     "longitude": 2.1204,
@@ -136,6 +140,7 @@
   },
   {
     "id": "seed:chateau-fontainebleau",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Ch%C3%A2teau_de_Fontainebleau_%28Fontainebleau%29_edited_%281%29.jpg?width=960",
     "name": "Château de Fontainebleau",
     "latitude": 48.4021,
     "longitude": 2.7005,
@@ -158,6 +163,7 @@
   },
   {
     "id": "seed:parc-sceaux",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Ch%C3%A2teau_de_Sceaux%2C_Hauts-de-Seine_%284%29.jpg?width=960",
     "name": "Domaine de Sceaux",
     "latitude": 48.7745,
     "longitude": 2.3005,
@@ -179,6 +185,7 @@
   },
   {
     "id": "seed:basilique-saint-denis",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Saint-Denis_-_Fa%C3%A7ade.jpg?width=960",
     "name": "Basilique Cathédrale de Saint-Denis",
     "latitude": 48.9355,
     "longitude": 2.3598,
@@ -200,6 +207,7 @@
   },
   {
     "id": "seed:mac-val",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Vitry_-_Musee_d%27art_contemporain_00.jpg?width=960",
     "name": "MAC VAL – Musée d'art contemporain du Val-de-Marne",
     "latitude": 48.7928,
     "longitude": 2.3870,
@@ -241,6 +249,7 @@
   },
   {
     "id": "seed:abbaye-royaumont",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Abbaye_de_Royaumont_-_Canal_et_b%C3%A2timent_des_moines_01.jpg?width=960",
     "name": "Abbaye de Royaumont",
     "latitude": 49.1476,
     "longitude": 2.3818,
@@ -261,6 +270,7 @@
   },
   {
     "id": "seed:catacombes",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Catacumbas%2C_Par%C3%ADs%2C_Francia%2C_2022-11-01%2C_DD_105-107_HDR.jpg?width=960",
     "name": "Catacombes de Paris",
     "latitude": 48.8338,
     "longitude": 2.3324,
@@ -281,6 +291,7 @@
   },
   {
     "id": "seed:disneyland-paris",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Sleeping_Beauty_Castle%2C_Disneyland%2C_Paris.jpg?width=960",
     "name": "Disneyland Paris",
     "latitude": 48.8722,
     "longitude": 2.7758,

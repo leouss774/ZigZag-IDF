@@ -166,6 +166,7 @@ class PlacesClient:
         require_pmr: bool = False,
         indoor_only: bool = False,
         limit: int = 50,
+        prefer_images: bool = False,
     ) -> list[dict[str, Any]]:
         """Query PostGIS POIs with Redis cache and hard dietary/PMR constraints."""
         with self.session_factory() as session:
@@ -180,6 +181,7 @@ class PlacesClient:
                 require_pmr=require_pmr,
                 indoor_only=indoor_only,
                 limit=limit,
+                prefer_images=prefer_images,
                 cache=self.cache,
             )
 

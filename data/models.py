@@ -68,6 +68,7 @@ class NormalizedPOI(BaseModel):
     raw_tags: dict[str, Any] = Field(default_factory=dict)
     tags: list[str] = Field(default_factory=list)
     description: str | None = None
+    image_url: str | None = None
 
     address: str | None = None
     postal_code: str | None = None
@@ -90,6 +91,7 @@ class EnrichedPOI(BaseModel):
     category: str
     subcategory: str | None = None
     description: str | None = None
+    image_url: str | None = None
 
     latitude: float
     longitude: float
@@ -124,5 +126,8 @@ class EnrichedPOI(BaseModel):
             name=self.name,
             latitude=self.latitude,
             longitude=self.longitude,
+            category=self.category,
+            city=self.city,
+            image_url=self.image_url,
             tags=list(dict.fromkeys([self.category, *self.tags])),
         )

@@ -11,6 +11,7 @@ import httpx
 
 from backend.app.db.repositories.poi_repo import upsert_pois
 from backend.app.db.session import SessionLocal
+from data.enrichment.images import add_images
 from data.enrichment.pipeline import enrich_pois
 from data.ingestion.datatourisme import DatatourismeClient, load_datatourisme_file
 from data.ingestion.deduplicator import deduplicate_pois
@@ -106,7 +107,7 @@ def main() -> None:
 
     raw_pois = asyncio.run(_gather_pois(args))
     deduped = deduplicate_pois(raw_pois)
-    enriched = enrich_pois(deduped)
+    enriched = enrich_pois(add_images(deduped))
     logger.info(
         "Pipeline summary: raw=%d -> deduped=%d -> enriched=%d",
         len(raw_pois),

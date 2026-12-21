@@ -27,13 +27,18 @@ OSM_OVERPASS_MIRRORS: tuple[str, ...] = (
 )
 
 
+def _iso_code(department: str) -> str:
+    # Paris is both a city and a department: OSM tags it FR-75C.
+    return "FR-75C" if department == "75" else f"FR-{department}"
+
+
 def build_overpass_queries(department: str, timeout_seconds: int = 45) -> list[str]:
     """Build split Overpass QL queries for an IDF department to avoid gateway timeouts."""
     if department not in IDF_DEPARTMENTS:
         raise ValueError(f"Unsupported Île-de-France department code: {department}")
     header = (
         f"[out:json][timeout:{timeout_seconds}];\n"
-        f'area["ISO3166-2"="FR-{department}"]["admin_level"="6"]->.searchArea;'
+        f'area["ISO3166-2"="{_iso_code(department)}"]["admin_level"="6"]->.searchArea;'
     )
     culture_nature = f"""
 {header}
@@ -60,7 +65,7 @@ def build_overpass_query(department: str, timeout_seconds: int = 60) -> str:
         raise ValueError(f"Unsupported Île-de-France department code: {department}")
     return f"""
 [out:json][timeout:{timeout_seconds}];
-area["ISO3166-2"="FR-{department}"]["admin_level"="6"]->.searchArea;
+area["ISO3166-2"="{_iso_code(department)}"]["admin_level"="6"]->.searchArea;
 (
   nwr["tourism"~"^(museum|attraction|gallery|viewpoint|artwork|theme_park)$"]["name"](area.searchArea);
   nwr["historic"~"^(monument|castle|memorial|archaeological_site|ruins)$"]["name"](area.searchArea);

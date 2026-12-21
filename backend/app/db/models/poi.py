@@ -34,6 +34,8 @@ class POIRecord(Base):
     subcategory: Mapped[str | None] = mapped_column(String(128), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    image_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+
     latitude: Mapped[float] = mapped_column(Float, nullable=False)
     longitude: Mapped[float] = mapped_column(Float, nullable=False)
     geom: Mapped[Any] = mapped_column(

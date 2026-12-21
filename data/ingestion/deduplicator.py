@@ -48,6 +48,7 @@ def _merge_pair(primary: NormalizedPOI, secondary: NormalizedPOI) -> NormalizedP
             "raw_tags": merged_raw_tags,
             "tags": merged_tags,
             "description": primary.description or secondary.description,
+            "image_url": primary.image_url or secondary.image_url,
             "address": primary.address or secondary.address,
             "postal_code": primary.postal_code or secondary.postal_code,
             "city": primary.city or secondary.city,

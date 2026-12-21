@@ -27,13 +27,24 @@ _discovery_swipe = build_discovery_swipe_subgraph(base_step=DEFAULT_BASE_STEP)
 
 PoiDiscovery = Callable[[dict[str, Any]], list[dict[str, Any]]]
 
+# Wide enough that the deck does not run dry once the nearest places are swiped.
+DECK_CANDIDATES = 600
+# Street furniture rather than outings: statues, plaques and memorials from OpenStreetMap.
+MINOR_SIGHT_TAGS = frozenset({"tourism=artwork", "historic=memorial"})
+
 
 def get_poi_discovery() -> PoiDiscovery:
     """Candidate POIs for a trip, hard constraints applied (Dev B's discovery agent)."""
     # Imported lazily: discovery needs the database settings at import time.
     from agents.nodes.poi_discovery import run_poi_discovery
 
-    return lambda trip_config: run_poi_discovery({"trip_config": trip_config})["pois"]
+    def discover(trip_config: dict[str, Any]) -> list[dict[str, Any]]:
+        found = run_poi_discovery(
+            {"trip_config": trip_config}, limit=DECK_CANDIDATES, prefer_images=True
+        )["pois"]
+        return [poi for poi in found if MINOR_SIGHT_TAGS.isdisjoint(poi.get("tags") or [])]
+
+    return discover
 
 
 class DeckRequest(BaseModel):
