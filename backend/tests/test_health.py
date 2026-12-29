@@ -14,7 +14,7 @@ def test_health_returns_ok() -> None:
 
 def test_the_expo_web_origin_may_call_the_api() -> None:
     preflight = client.options(
-        "/profile",
+        "/v1/profiles",
         headers={
             "Origin": "http://localhost:8081",
             "Access-Control-Request-Method": "POST",

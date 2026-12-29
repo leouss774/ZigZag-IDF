@@ -27,7 +27,7 @@ MCP servers can offer three things: **tools** (actions), **resources** (data to 
 
 ## See it
 
-- `GET /mcp/tools` asks the three servers for their tools.
+- `GET /v1/mcp/tools` asks the three servers for their tools.
 - `docker compose logs mcp-weather` shows the requests received.
 - `docker compose stop mcp-weather`, then plan a day: it still works, and the plan's `errors` say the server was bypassed.
 
@@ -49,5 +49,5 @@ One interface for every data source: a server can be replaced, or reused by anot
 - The **code** chooses which tool to call. No LLM picks tools, so this is not a ReAct agent.
 - No authentication (MCP supports OAuth). The ports are open to the local machine only, and host names are checked against DNS rebinding.
 - A journey's departure time is not passed: the server plans from the current time.
-- The LLM narrator and the database reads of the API (`/plan/now`, plan storage) do not go through MCP.
+- The LLM narrator and the database reads of the API (`/v1/recommendations`, plan storage) do not go through MCP.
 - Without `MCP_*_URL` set (tests, CI), the agents call the sources directly.

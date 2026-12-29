@@ -36,7 +36,8 @@ from shared.messaging import (
     message,
 )
 
-router = APIRouter(prefix="/plan", tags=["plan"])
+router = APIRouter(prefix="/plans", tags=["plans"])
+recommendations_router = APIRouter(prefix="/recommendations", tags=["recommendations"])
 
 
 def get_weather_client() -> WeatherClient:
@@ -84,18 +85,6 @@ class StepsUpdateRequest(BaseModel):
     excluded_poi_ids: list[str] = Field(default_factory=list)
 
 
-class NowModeRequest(BaseModel):
-    """Query for immediate nearby activities in the next 2 hours (UC6)."""
-
-    latitude: float = 48.8566
-    longitude: float = 2.3522
-    radius_m: float = 1500.0
-    duration_minutes: int = 120
-    dietary: list[str] = Field(default_factory=list)
-    require_pmr: bool = False
-    limit: int = 5
-
-
 class PlanResponse(BaseModel):
     """API representation of a generated or updated itinerary plan."""
 
@@ -111,6 +100,18 @@ class PlanResponse(BaseModel):
     errors: list[str] = Field(default_factory=list)
     # Places the Constraint Guardian refused, with reasons (generation only).
     vetoed: list[dict[str, Any]] = Field(default_factory=list)
+    # Hypermedia: what can be done next with this plan.
+    links: dict[str, str] = Field(default_factory=dict)
+
+
+def _links(plan_id: str) -> dict[str, str]:
+    url = f"/v1/plans/{plan_id}"
+    return {
+        "self": url,
+        "events": f"{url}/events",
+        "messages": f"{url}/messages",
+        "calendar": f"{url}/export.ics",
+    }
 
 
 def _record_to_response(record: PlanRecord, errors: list[str] | None = None) -> PlanResponse:
@@ -125,6 +126,7 @@ def _record_to_response(record: PlanRecord, errors: list[str] | None = None) -> 
         validation_errors=list(record.validation_errors or []),
         replan_reason=record.replan_reason,
         errors=errors or [],
+        links=_links(record.id),
     )
 
 
@@ -162,9 +164,19 @@ async def _run_live(
     return out
 
 
-@router.post("/generate", response_model=PlanResponse)
+def _refusal(out: dict[str, Any]) -> str | None:
+    """Why the Replanner declined the traveller's request, if it did."""
+    for sent in reversed(out.get("messages", [])):
+        if sent["sender"] == REPLANNER and sent["receiver"] == TRAVELLER:
+            declined = (Performative.REFUSE, Performative.NOT_UNDERSTOOD)
+            return sent["content"]["reason"] if sent["performative"] in declined else None
+    return None
+
+
+@router.post("", response_model=PlanResponse, status_code=201)
 async def generate_plan(
     payload: PlanGenerateRequest,
+    http_response: Response,
     db: Annotated[Session, Depends(get_db)],
     prim_client: Annotated[PrimClient, Depends(get_prim_client)],
     weather_client: Annotated[WeatherClient, Depends(get_weather_client)],
@@ -233,60 +245,10 @@ async def generate_plan(
     db.add(record)
     db.commit()
     db.refresh(record)
+    http_response.headers["Location"] = f"/v1/plans/{record.id}"
     response = _record_to_response(record, errors=list(out.get("errors", [])))
     response.vetoed = out.get("vetoed", [])
     return response
-
-
-@router.post("/now")
-async def now_mode(
-    payload: NowModeRequest,
-    db: Annotated[Session, Depends(get_db)],
-    weather_client: Annotated[WeatherClient, Depends(get_weather_client)],
-    prim_client: Annotated[PrimClient, Depends(get_prim_client)],
-) -> dict[str, Any]:
-    """Recommend immediate nearby POIs for the next 2 hours based on weather & location."""
-    weather = await weather_client.get_daily_forecast(
-        latitude=payload.latitude, longitude=payload.longitude
-    )
-    candidates = search_pois(
-        db,
-        latitude=payload.latitude,
-        longitude=payload.longitude,
-        radius_m=payload.radius_m,
-        dietary_constraints=payload.dietary or None,
-        require_pmr=payload.require_pmr,
-        indoor_only=weather.is_rainy,
-        limit=payload.limit * 2,
-        cache=get_cache(),
-    )
-
-    recommendations: list[dict[str, Any]] = []
-    for poi in candidates:
-        duration = int(poi.get("typical_duration_min", 60))
-        journey = await prim_client.search_journey(
-            origin_lat=payload.latitude,
-            origin_lon=payload.longitude,
-            dest_lat=float(poi["latitude"]),
-            dest_lon=float(poi["longitude"]),
-            wheelchair=payload.require_pmr,
-        )
-        if journey.duration_minutes + duration <= payload.duration_minutes:
-            recommendations.append(
-                {
-                    "poi": poi,
-                    "travel_minutes": journey.duration_minutes,
-                    "travel_source": journey.source,
-                    "is_fallback": journey.is_fallback,
-                }
-            )
-        if len(recommendations) >= payload.limit:
-            break
-
-    return {
-        "weather": weather.model_dump(mode="json"),
-        "recommendations": recommendations,
-    }
 
 
 @router.get("", response_model=list[PlanResponse])
@@ -323,7 +285,11 @@ def delete_plan(plan_id: str, db: Annotated[Session, Depends(get_db)]) -> Respon
     return Response(status_code=204)
 
 
-@router.post("/{plan_id}/replan", response_model=PlanResponse)
+@router.post(
+    "/{plan_id}/events",
+    response_model=PlanResponse,
+    responses={409: {"description": "The Replanner refused the request"}},
+)
 async def replan(
     plan_id: str,
     payload: ReplanRequest,
@@ -344,6 +310,11 @@ async def replan(
         weather_client=weather_client,
         llm_client=llm_client,
     )
+    refusal = _refusal(out)
+    if refusal:
+        db.commit()  # the refusal stays in the message log
+        raise HTTPException(409, f"Refused: {refusal}")
+
     reason = await explain_replan(out, llm_client=llm_client)
     narr_out = await run_narrator({**out, "trip_config": record.trip_config}, llm_client=llm_client)
 
@@ -354,7 +325,7 @@ async def replan(
     return _record_to_response(record, errors=list(out.get("errors", [])))
 
 
-@router.patch("/{plan_id}/steps", response_model=PlanResponse)
+@router.patch("/{plan_id}", response_model=PlanResponse)
 async def update_steps_and_recalculate(
     plan_id: str,
     payload: StepsUpdateRequest,
@@ -453,4 +424,61 @@ def export_plan_json(plan_id: str, db: Annotated[Session, Depends(get_db)]) -> d
         "context": record.context,
         "narrative": record.narrative,
         "replan_reason": record.replan_reason,
+    }
+
+
+@recommendations_router.get("")
+async def now_mode(
+    db: Annotated[Session, Depends(get_db)],
+    weather_client: Annotated[WeatherClient, Depends(get_weather_client)],
+    prim_client: Annotated[PrimClient, Depends(get_prim_client)],
+    latitude: float = Query(48.8566, ge=-90.0, le=90.0),
+    longitude: float = Query(2.3522, ge=-180.0, le=180.0),
+    radius_m: float = Query(1500.0, gt=0.0, le=10_000.0),
+    duration_minutes: int = Query(120, ge=15, le=720),
+    dietary: Annotated[list[str] | None, Query()] = None,
+    require_pmr: bool = False,
+    limit: int = Query(5, ge=1, le=20),
+) -> dict[str, Any]:
+    """Recommend immediate nearby POIs for the next 2 hours based on weather & location."""
+    weather = await weather_client.get_daily_forecast(
+        latitude=latitude, longitude=longitude
+    )
+    candidates = search_pois(
+        db,
+        latitude=latitude,
+        longitude=longitude,
+        radius_m=radius_m,
+        dietary_constraints=dietary or None,
+        require_pmr=require_pmr,
+        indoor_only=weather.is_rainy,
+        limit=limit * 2,
+        cache=get_cache(),
+    )
+
+    recommendations: list[dict[str, Any]] = []
+    for poi in candidates:
+        duration = int(poi.get("typical_duration_min", 60))
+        journey = await prim_client.search_journey(
+            origin_lat=latitude,
+            origin_lon=longitude,
+            dest_lat=float(poi["latitude"]),
+            dest_lon=float(poi["longitude"]),
+            wheelchair=require_pmr,
+        )
+        if journey.duration_minutes + duration <= duration_minutes:
+            recommendations.append(
+                {
+                    "poi": poi,
+                    "travel_minutes": journey.duration_minutes,
+                    "travel_source": journey.source,
+                    "is_fallback": journey.is_fallback,
+                }
+            )
+        if len(recommendations) >= limit:
+            break
+
+    return {
+        "weather": weather.model_dump(mode="json"),
+        "recommendations": recommendations,
     }

@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     mcp_weather_url: str = ""
     mcp_transport_url: str = ""
     mcp_places_url: str = ""
+    # Key expected in the X-API-Key header; empty disables the check.
+    api_key: str = ""
     llm_api_key: str = ""
     places_api_key: str = ""
     datatourisme_api_key: str = ""

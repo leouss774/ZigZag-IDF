@@ -4,47 +4,7 @@
  */
 
 export interface paths {
-    "/plan/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Generate Plan
-         * @description Run the Planning subgraph and persist the resulting daily itinerary.
-         */
-        post: operations["generate_plan_plan_generate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/plan/now": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Now Mode
-         * @description Recommend immediate nearby POIs for the next 2 hours based on weather & location.
-         */
-        post: operations["now_mode_plan_now_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/plan": {
+    "/v1/plans": {
         parameters: {
             query?: never;
             header?: never;
@@ -55,16 +15,20 @@ export interface paths {
          * List Plans
          * @description List persisted itinerary plans, optionally filtered by user_id.
          */
-        get: operations["list_plans_plan_get"];
+        get: operations["list_plans_v1_plans_get"];
         put?: never;
-        post?: never;
+        /**
+         * Generate Plan
+         * @description Plan a day through the main graph (supervisor, ranking, planning) and save it.
+         */
+        post: operations["generate_plan_v1_plans_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/plan/{plan_id}": {
+    "/v1/plans/{plan_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -75,20 +39,24 @@ export interface paths {
          * Get Plan
          * @description Retrieve a persisted itinerary plan by ID.
          */
-        get: operations["get_plan_plan__plan_id__get"];
+        get: operations["get_plan_v1_plans__plan_id__get"];
         put?: never;
         post?: never;
         /**
          * Delete Plan
          * @description Delete a persisted itinerary plan.
          */
-        delete: operations["delete_plan_plan__plan_id__delete"];
+        delete: operations["delete_plan_v1_plans__plan_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Steps And Recalculate
+         * @description Lock/exclude steps and recalculate the itinerary through the live path.
+         */
+        patch: operations["update_steps_and_recalculate_v1_plans__plan_id__patch"];
         trace?: never;
     };
-    "/plan/{plan_id}/replan": {
+    "/v1/plans/{plan_id}/events": {
         parameters: {
             query?: never;
             header?: never;
@@ -101,34 +69,34 @@ export interface paths {
          * Replan
          * @description Trigger the Live subgraph to adapt an itinerary after rain, closure, or delay.
          */
-        post: operations["replan_plan__plan_id__replan_post"];
+        post: operations["replan_v1_plans__plan_id__events_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/plan/{plan_id}/steps": {
+    "/v1/plans/{plan_id}/messages": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Get Plan Messages
+         * @description The messages the agents exchanged about this plan (``format=text`` to read).
+         */
+        get: operations["get_plan_messages_v1_plans__plan_id__messages_get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /**
-         * Update Steps And Recalculate
-         * @description Lock/exclude steps and deterministically recalculate the itinerary.
-         */
-        patch: operations["update_steps_and_recalculate_plan__plan_id__steps_patch"];
+        patch?: never;
         trace?: never;
     };
-    "/plan/{plan_id}/export.ics": {
+    "/v1/plans/{plan_id}/export.ics": {
         parameters: {
             query?: never;
             header?: never;
@@ -139,7 +107,7 @@ export interface paths {
          * Export Plan Ics
          * @description Export the itinerary as an iCalendar (.ics) file (UC8).
          */
-        get: operations["export_plan_ics_plan__plan_id__export_ics_get"];
+        get: operations["export_plan_ics_v1_plans__plan_id__export_ics_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -148,7 +116,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/plan/{plan_id}/export.json": {
+    "/v1/plans/{plan_id}/export.json": {
         parameters: {
             query?: never;
             header?: never;
@@ -159,7 +127,7 @@ export interface paths {
          * Export Plan Json
          * @description Export full itinerary bundle as JSON for offline mode (UC8).
          */
-        get: operations["export_plan_json_plan__plan_id__export_json_get"];
+        get: operations["export_plan_json_v1_plans__plan_id__export_json_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -168,7 +136,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/transport/journey": {
+    "/v1/recommendations": {
         parameters: {
             query?: never;
             header?: never;
@@ -176,10 +144,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Search Journey
-         * @description Compute a multimodal Île-de-France journey with cache and fallback flags.
+         * Now Mode
+         * @description Recommend immediate nearby POIs for the next 2 hours based on weather & location.
          */
-        get: operations["search_journey_transport_journey_get"];
+        get: operations["now_mode_v1_recommendations_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -188,67 +156,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/transport/disruptions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Disruptions
-         * @description Fetch current IDFM transit disruptions.
-         */
-        get: operations["get_disruptions_transport_disruptions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/transport/stops/nearby": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Nearby Stops
-         * @description Find nearest GTFS transit stops in PostGIS.
-         */
-        get: operations["get_nearby_stops_transport_stops_nearby_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/profile/questionnaire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Questionnaire
-         * @description Questions to display; trait mappings stay server-side to avoid steering answers.
-         */
-        get: operations["get_questionnaire_profile_questionnaire_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/profile": {
+    "/v1/profiles": {
         parameters: {
             query?: never;
             header?: never;
@@ -261,14 +169,14 @@ export interface paths {
          * Create Profile
          * @description Create a profile from questionnaire answers.
          */
-        post: operations["create_profile_profile_post"];
+        post: operations["create_profile_v1_profiles_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/profile/{profile_id}": {
+    "/v1/profiles/{profile_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -276,7 +184,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Profile */
-        get: operations["get_profile_profile__profile_id__get"];
+        get: operations["get_profile_v1_profiles__profile_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -285,7 +193,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/profile/{profile_id}/questionnaire": {
+    "/v1/profiles/{profile_id}/questionnaire": {
         parameters: {
             query?: never;
             header?: never;
@@ -297,7 +205,7 @@ export interface paths {
          * Retake Questionnaire
          * @description Replace the questionnaire baseline; active swipe feedback is replayed on it.
          */
-        put: operations["retake_questionnaire_profile__profile_id__questionnaire_put"];
+        put: operations["retake_questionnaire_v1_profiles__profile_id__questionnaire_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -305,7 +213,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/cards/deck": {
+    "/v1/questionnaire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Questionnaire
+         * @description Questions to display; trait mappings stay server-side to avoid steering answers.
+         */
+        get: operations["get_questionnaire_v1_questionnaire_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/decks": {
         parameters: {
             query?: never;
             header?: never;
@@ -318,14 +246,14 @@ export interface paths {
          * Build Deck
          * @description Discover, rank and compose the next cards, leaving out POIs already swiped.
          */
-        post: operations["build_deck_cards_deck_post"];
+        post: operations["build_deck_v1_decks_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/cards/swipe": {
+    "/v1/swipes": {
         parameters: {
             query?: never;
             header?: never;
@@ -337,8 +265,91 @@ export interface paths {
         /**
          * Record Swipe
          * @description Apply a swipe once per ``event_id``; the latest explicit swipe on a POI wins.
+         *
+         *     A concurrent change to the same profile returns 409; retrying with the same
+         *     ``event_id`` is then safe.
          */
-        post: operations["record_swipe_cards_swipe_post"];
+        post: operations["record_swipe_v1_swipes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/journeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Journey
+         * @description Compute a multimodal Île-de-France journey with cache and fallback flags.
+         */
+        get: operations["search_journey_v1_journeys_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/disruptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Disruptions
+         * @description Fetch current IDFM transit disruptions.
+         */
+        get: operations["get_disruptions_v1_disruptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Nearby Stops
+         * @description Find nearest GTFS transit stops in PostGIS.
+         */
+        get: operations["get_nearby_stops_v1_stops_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mcp/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Mcp Tools
+         * @description Ask each configured server for its tools, at call time.
+         */
+        get: operations["list_mcp_tools_v1_mcp_tools_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -406,11 +417,6 @@ export interface components {
             /** Cards */
             cards: components["schemas"]["Card"][];
         };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
         /**
          * JourneyResult
          * @description Grounded journey estimate returned by PRIM or fallback layers.
@@ -457,44 +463,6 @@ export interface components {
              */
             last_verified?: string;
         };
-        /**
-         * NowModeRequest
-         * @description Query for immediate nearby activities in the next 2 hours (UC6).
-         */
-        NowModeRequest: {
-            /**
-             * Latitude
-             * @default 48.8566
-             */
-            latitude: number;
-            /**
-             * Longitude
-             * @default 2.3522
-             */
-            longitude: number;
-            /**
-             * Radius M
-             * @default 1500
-             */
-            radius_m: number;
-            /**
-             * Duration Minutes
-             * @default 120
-             */
-            duration_minutes: number;
-            /** Dietary */
-            dietary?: string[];
-            /**
-             * Require Pmr
-             * @default false
-             */
-            require_pmr: boolean;
-            /**
-             * Limit
-             * @default 5
-             */
-            limit: number;
-        };
         /** POI */
         POI: {
             /** Id */
@@ -521,6 +489,8 @@ export interface components {
         PlanGenerateRequest: {
             /** User Id */
             user_id?: string | null;
+            /** Profile Id */
+            profile_id?: string | null;
             /** Trip Config */
             trip_config?: {
                 [key: string]: unknown;
@@ -547,6 +517,8 @@ export interface components {
             plan_id: string;
             /** User Id */
             user_id?: string | null;
+            /** Profile Id */
+            profile_id?: string | null;
             /** Steps */
             steps?: {
                 [key: string]: unknown;
@@ -571,6 +543,34 @@ export interface components {
             replan_reason?: string | null;
             /** Errors */
             errors?: string[];
+            /** Vetoed */
+            vetoed?: {
+                [key: string]: unknown;
+            }[];
+            /** Links */
+            links?: {
+                [key: string]: string;
+            };
+        };
+        /** Problem */
+        Problem: {
+            /**
+             * Type
+             * @default about:blank
+             */
+            type: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: number;
+            /** Detail */
+            detail: string;
+            /** Instance */
+            instance: string;
+            /** Errors */
+            errors?: {
+                [key: string]: unknown;
+            }[] | null;
         };
         /** Profile */
         Profile: {
@@ -649,7 +649,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "rain" | "closure" | "delay";
+            type: "rain" | "closure" | "delay" | "disruption";
             /** Poi Id */
             poi_id?: string | null;
             /**
@@ -657,6 +657,11 @@ export interface components {
              * @default 30
              */
             delay_minutes: number;
+            /**
+             * Slowdown
+             * @default 1.5
+             */
+            slowdown: number;
         };
         /**
          * StepsUpdateRequest
@@ -729,19 +734,6 @@ export interface components {
             /** Arrival Time */
             arrival_time?: string | null;
         };
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
-        };
     };
     responses: never;
     parameters: never;
@@ -751,75 +743,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    generate_plan_plan_generate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlanGenerateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    now_mode_plan_now_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NowModeRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_plans_plan_get: {
+    list_plans_v1_plans_get: {
         parameters: {
             query?: {
                 user_id?: string | null;
@@ -840,18 +764,69 @@ export interface operations {
                     "application/json": components["schemas"]["PlanResponse"][];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
     };
-    get_plan_plan__plan_id__get: {
+    generate_plan_v1_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanGenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_plan_v1_plans__plan_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -871,18 +846,27 @@ export interface operations {
                     "application/json": components["schemas"]["PlanResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
     };
-    delete_plan_plan__plan_id__delete: {
+    delete_plan_v1_plans__plan_id__delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -900,53 +884,27 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
     };
-    replan_plan__plan_id__replan_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                plan_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReplanRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_steps_and_recalculate_plan__plan_id__steps_patch: {
+    update_steps_and_recalculate_v1_plans__plan_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -970,18 +928,120 @@ export interface operations {
                     "application/json": components["schemas"]["PlanResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
     };
-    export_plan_ics_plan__plan_id__export_ics_get: {
+    replan_v1_plans__plan_id__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Replanner refused the request */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_plan_messages_v1_plans__plan_id__messages_get: {
+        parameters: {
+            query?: {
+                format?: "json" | "text";
+            };
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    export_plan_ics_v1_plans__plan_id__export_ics_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1001,18 +1061,27 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
     };
-    export_plan_json_plan__plan_id__export_json_get: {
+    export_plan_json_v1_plans__plan_id__export_json_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1034,18 +1103,323 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
     };
-    search_journey_transport_journey_get: {
+    now_mode_v1_recommendations_get: {
+        parameters: {
+            query?: {
+                latitude?: number;
+                longitude?: number;
+                radius_m?: number;
+                duration_minutes?: number;
+                dietary?: string[] | null;
+                require_pmr?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_profile_v1_profiles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionnaireSubmission"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_profile_v1_profiles__profile_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    retake_questionnaire_v1_profiles__profile_id__questionnaire_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionnaireSubmission"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_questionnaire_v1_questionnaire_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionnaireView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    build_deck_v1_decks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    record_swipe_v1_swipes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwipeEvent"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    search_journey_v1_journeys_get: {
         parameters: {
             query: {
                 origin_lat: number;
@@ -1069,18 +1443,27 @@ export interface operations {
                     "application/json": components["schemas"]["JourneyResult"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
     };
-    get_disruptions_transport_disruptions_get: {
+    get_disruptions_v1_disruptions_get: {
         parameters: {
             query?: {
                 line_id?: string | null;
@@ -1102,18 +1485,27 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
     };
-    get_nearby_stops_transport_stops_nearby_get: {
+    get_nearby_stops_v1_stops_get: {
         parameters: {
             query: {
                 latitude: number;
@@ -1139,18 +1531,27 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
     };
-    get_questionnaire_profile_questionnaire_get: {
+    list_mcp_tools_v1_mcp_tools_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1165,172 +1566,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["QuestionnaireView"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
-        };
-    };
-    create_profile_profile_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["QuestionnaireSubmission"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProfileResponse"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_profile_profile__profile_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                profile_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfileResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    retake_questionnaire_profile__profile_id__questionnaire_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                profile_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["QuestionnaireSubmission"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfileResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    build_deck_cards_deck_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeckRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DeckResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_swipe_cards_swipe_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SwipeEvent"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfileResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

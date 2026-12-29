@@ -5,13 +5,14 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend.app.api.profile import router
+from backend.app.api.profile import questionnaire_router, router
 from backend.app.services.profile_store import InMemoryProfileStore, get_profile_store
 from personalization.questionnaire import QUESTIONNAIRE
 
 # Standalone app: only the profile router, without the settings-dependent main app.
 app = FastAPI()
-app.include_router(router)
+app.include_router(router, prefix="/v1")
+app.include_router(questionnaire_router, prefix="/v1")
 
 
 @pytest.fixture
@@ -31,7 +32,7 @@ def answers(value: int | None) -> dict[str, int | None]:
 
 
 def test_questionnaire_lists_questions_without_trait_mappings(client: TestClient) -> None:
-    body = client.get("/profile/questionnaire").json()
+    body = client.get("/v1/questionnaire").json()
 
     assert len(body["questions"]) == len(QUESTIONNAIRE)
     assert set(body["questions"][0]) == {"question_id", "text", "kind"}
@@ -39,7 +40,7 @@ def test_questionnaire_lists_questions_without_trait_mappings(client: TestClient
 
 
 def test_create_then_get_profile(client: TestClient, store: InMemoryProfileStore) -> None:
-    created = client.post("/profile", json={"answers": answers(5)})
+    created = client.post("/v1/profiles", json={"answers": answers(5)})
 
     assert created.status_code == 201
     body = created.json()
@@ -48,13 +49,13 @@ def test_create_then_get_profile(client: TestClient, store: InMemoryProfileStore
 
     profile_id = body["profile"]["profile_id"]
     assert store.get(UUID(profile_id)).questionnaire_baseline["exploration"]["score"] == 1.0
-    assert client.get(f"/profile/{profile_id}").json() == body
+    assert client.get(f"/v1/profiles/{profile_id}").json() == body
 
 
 def test_skipped_answers_lower_completion(client: TestClient) -> None:
     partial = answers(None) | {"adjective.exploration": 4}
 
-    body = client.post("/profile", json={"answers": partial}).json()
+    body = client.post("/v1/profiles", json={"answers": partial}).json()
 
     assert list(body["profile"]["traits"]) == ["exploration"]
     assert 0 < body["completion"] < 1
@@ -63,7 +64,7 @@ def test_skipped_answers_lower_completion(client: TestClient) -> None:
 def test_retake_keeps_identity_and_replays_swipes(
     client: TestClient, store: InMemoryProfileStore
 ) -> None:
-    profile_id = client.post("/profile", json={"answers": answers(5)}).json()["profile"][
+    profile_id = client.post("/v1/profiles", json={"answers": answers(5)}).json()["profile"][
         "profile_id"
     ]
     record = store.get(UUID(profile_id))
@@ -74,7 +75,7 @@ def test_retake_keeps_identity_and_replays_swipes(
         )
     )
 
-    retaken = client.put(f"/profile/{profile_id}/questionnaire", json={"answers": answers(3)})
+    retaken = client.put(f"/v1/profiles/{profile_id}/questionnaire", json={"answers": answers(3)})
 
     assert retaken.status_code == 200
     traits = retaken.json()["profile"]["traits"]
@@ -89,10 +90,10 @@ def test_retake_keeps_identity_and_replays_swipes(
     [{"answers": {"adjective.exploration": 6}}, {"answers": {"unknown.question": 3}}, {}],
 )
 def test_invalid_submissions_are_rejected(client: TestClient, payload: dict) -> None:
-    assert client.post("/profile", json=payload).status_code == 422
+    assert client.post("/v1/profiles", json=payload).status_code == 422
 
 
 def test_unknown_profile_returns_404(client: TestClient) -> None:
-    assert client.get(f"/profile/{uuid4()}").status_code == 404
-    response = client.put(f"/profile/{uuid4()}/questionnaire", json={"answers": answers(3)})
+    assert client.get(f"/v1/profiles/{uuid4()}").status_code == 404
+    response = client.put(f"/v1/profiles/{uuid4()}/questionnaire", json={"answers": answers(3)})
     assert response.status_code == 404

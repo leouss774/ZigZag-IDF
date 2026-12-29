@@ -130,6 +130,7 @@ services:
       MCP_WEATHER_URL: http://mcp-weather:8101/mcp
       MCP_TRANSPORT_URL: http://mcp-transport:8102/mcp
       MCP_PLACES_URL: http://mcp-places:8103/mcp
+      API_KEY: ${API_KEY:-zigzag-demo-key}
     ports:
       - "8000:8000"
     depends_on:
@@ -163,6 +164,7 @@ services:
     environment:
       # Read by the browser on the host, hence localhost rather than the service name.
       EXPO_PUBLIC_API_URL: http://localhost:8000
+      EXPO_PUBLIC_API_KEY: ${API_KEY:-zigzag-demo-key}
     ports:
       - "8081:8081"
     profiles: ["frontend"]

@@ -12,7 +12,7 @@ from agents.tools.prim_client import JourneyResult, PrimClient
 from backend.app.db.repositories.transit_repo import find_nearest_stops
 from backend.app.db.session import get_db
 
-router = APIRouter(prefix="/transport", tags=["transport"])
+router = APIRouter(tags=["transport"])
 
 
 def get_prim_client() -> PrimClient:
@@ -20,7 +20,7 @@ def get_prim_client() -> PrimClient:
     return make_prim_client()
 
 
-@router.get("/journey", response_model=JourneyResult)
+@router.get("/journeys", response_model=JourneyResult)
 async def search_journey(
     prim_client: Annotated[PrimClient, Depends(get_prim_client)],
     origin_lat: float = Query(..., ge=-90.0, le=90.0),
@@ -48,7 +48,7 @@ async def get_disruptions(
     return await prim_client.get_line_disruptions(line_id=line_id)
 
 
-@router.get("/stops/nearby")
+@router.get("/stops")
 def get_nearby_stops(
     db: Annotated[Session, Depends(get_db)],
     latitude: float = Query(..., ge=-90.0, le=90.0),

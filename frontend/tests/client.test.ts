@@ -15,13 +15,13 @@ function respond(status: number, body: unknown = {}): Response {
 
 test('posts the questionnaire answers, skipped ones as null', async () => {
   const fetchFn = jest.fn().mockResolvedValue(respond(201, { profile: {}, completion: 0 }));
-  const api = createApiClient('http://api', fetchFn);
+  const api = createApiClient('http://api', fetchFn, 'test-key');
 
   await api.createProfile({ 'scenario.01': 4, 'scenario.02': null });
 
-  expect(fetchFn).toHaveBeenCalledWith('http://api/profile', {
+  expect(fetchFn).toHaveBeenCalledWith('http://api/v1/profiles', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-API-Key': 'test-key' },
     body: JSON.stringify({ answers: { 'scenario.01': 4, 'scenario.02': null } }),
   });
 });

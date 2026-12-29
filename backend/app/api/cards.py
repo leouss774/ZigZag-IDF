@@ -22,7 +22,7 @@ from shared.schemas.card import Card
 from shared.schemas.profile import Profile
 from shared.schemas.swipe import SwipeAction, SwipeEvent
 
-router = APIRouter(prefix="/cards", tags=["cards"])
+router = APIRouter(tags=["cards"])
 
 _discovery_swipe = build_discovery_swipe_subgraph(base_step=DEFAULT_BASE_STEP)
 
@@ -59,7 +59,7 @@ class DeckResponse(BaseModel):
     cards: list[Card]
 
 
-@router.post("/deck", response_model=DeckResponse)
+@router.post("/decks", response_model=DeckResponse)
 def build_deck(
     request: DeckRequest,
     store: StoreDep,
@@ -80,7 +80,7 @@ def build_deck(
     return DeckResponse(cards=result["cards"])
 
 
-@router.post("/swipe", response_model=ProfileResponse)
+@router.post("/swipes", response_model=ProfileResponse)
 def record_swipe(event: SwipeEvent, store: StoreDep) -> ProfileResponse:
     """Apply a swipe once per ``event_id``; the latest explicit swipe on a POI wins.
 

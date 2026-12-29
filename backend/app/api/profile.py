@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel
 
 from agents.graph.subgraphs.onboarding import build_onboarding_subgraph
@@ -19,7 +19,8 @@ from personalization.questionnaire import QUESTIONNAIRE, QuestionKind
 from shared.schemas.profile import Profile, QuestionnaireSubmission
 from shared.schemas.swipe import SwipeEvent
 
-router = APIRouter(prefix="/profile", tags=["profile"])
+router = APIRouter(prefix="/profiles", tags=["profiles"])
+questionnaire_router = APIRouter(prefix="/questionnaire", tags=["profiles"])
 
 _onboarding = build_onboarding_subgraph(base_step=DEFAULT_BASE_STEP)
 
@@ -86,7 +87,7 @@ def save_or_409(
         ) from exc
 
 
-@router.get("/questionnaire", response_model=QuestionnaireView)
+@questionnaire_router.get("", response_model=QuestionnaireView)
 def get_questionnaire() -> QuestionnaireView:
     """Questions to display; trait mappings stay server-side to avoid steering answers."""
     return QuestionnaireView(
@@ -97,10 +98,13 @@ def get_questionnaire() -> QuestionnaireView:
 
 
 @router.post("", response_model=ProfileResponse, status_code=status.HTTP_201_CREATED)
-def create_profile(submission: QuestionnaireSubmission, store: StoreDep) -> ProfileResponse:
+def create_profile(
+    submission: QuestionnaireSubmission, store: StoreDep, response: Response
+) -> ProfileResponse:
     """Create a profile from questionnaire answers."""
     record = _run_onboarding(submission, None)
     save_or_409(store, record)
+    response.headers["Location"] = f"/v1/profiles/{record.profile.profile_id}"
     return profile_response(record.profile)
 
 

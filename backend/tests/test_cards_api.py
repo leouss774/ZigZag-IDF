@@ -10,8 +10,8 @@ from personalization.questionnaire import QUESTIONNAIRE
 
 # Standalone app: profile and cards routers, without the settings-dependent main app.
 app = FastAPI()
-app.include_router(profile.router)
-app.include_router(cards.router)
+app.include_router(profile.router, prefix="/v1")
+app.include_router(cards.router, prefix="/v1")
 
 POIS = [
     {"id": "bar", "name": "Bar", "latitude": 48.86, "longitude": 2.35, "tags": []},
@@ -32,11 +32,11 @@ def client() -> TestClient:
 @pytest.fixture
 def profile_id(client: TestClient) -> str:
     answers = {question.question_id: 3 for question in QUESTIONNAIRE}
-    return client.post("/profile", json={"answers": answers}).json()["profile"]["profile_id"]
+    return client.post("/v1/profiles", json={"answers": answers}).json()["profile"]["profile_id"]
 
 
 def deck(client: TestClient, profile_id: str) -> list[dict]:
-    response = client.post("/cards/deck", json={"profile_id": profile_id})
+    response = client.post("/v1/decks", json={"profile_id": profile_id})
     assert response.status_code == 200
     return response.json()["cards"]
 
@@ -44,7 +44,7 @@ def deck(client: TestClient, profile_id: str) -> list[dict]:
 def swipe(client: TestClient, profile_id: str, poi_id: str, action: str, **extra) -> dict:
     tags = next(p["tags"] for p in POIS if p["id"] == poi_id)
     payload = {"profile_id": profile_id, "poi_id": poi_id, "action": action, "poi_tags": tags}
-    response = client.post("/cards/swipe", json=payload | extra)
+    response = client.post("/v1/swipes", json=payload | extra)
     assert response.status_code == 200
     return response.json()
 
@@ -106,14 +106,14 @@ def test_retried_event_is_applied_once(client: TestClient, profile_id: str) -> N
 
 
 def test_unknown_profile_returns_404(client: TestClient) -> None:
-    assert client.post("/cards/deck", json={"profile_id": str(uuid4())}).status_code == 404
+    assert client.post("/v1/decks", json={"profile_id": str(uuid4())}).status_code == 404
     payload = {"profile_id": str(uuid4()), "poi_id": "garden", "action": "positive"}
-    assert client.post("/cards/swipe", json=payload).status_code == 404
+    assert client.post("/v1/swipes", json=payload).status_code == 404
 
 
 def test_invalid_swipe_action_is_rejected(client: TestClient, profile_id: str) -> None:
     payload = {"profile_id": profile_id, "poi_id": "garden", "action": "maybe"}
-    assert client.post("/cards/swipe", json=payload).status_code == 422
+    assert client.post("/v1/swipes", json=payload).status_code == 422
 
 
 def test_concurrent_modification_returns_409(client: TestClient, profile_id: str) -> None:
@@ -126,4 +126,4 @@ def test_concurrent_modification_returns_409(client: TestClient, profile_id: str
 
     store.get = stale_get
     payload = {"profile_id": profile_id, "poi_id": "museum", "action": "negative"}
-    assert client.post("/cards/swipe", json=payload).status_code == 409
+    assert client.post("/v1/swipes", json=payload).status_code == 409

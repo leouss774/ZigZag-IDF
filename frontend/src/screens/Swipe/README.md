@@ -1,8 +1,8 @@
 # Swipe
 
-Personalized deck (`SwipeScreen.tsx`) from `POST /cards/deck`. Right = like
+Personalized deck (`SwipeScreen.tsx`) from `POST /v1/decks`. Right = like
 (`positive`), left = reject (`negative`), up = pass (`pass`, no preference signal);
-buttons offer the same actions. Each swipe goes to `POST /cards/swipe` with a
+buttons offer the same actions. Each swipe goes to `POST /v1/swipes` with a
 client-generated `event_id`, so a retry is applied only once. The next deck is
 requested once pending swipes are saved, so already-swiped places are left out.
 

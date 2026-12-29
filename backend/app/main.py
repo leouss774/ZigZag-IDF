@@ -1,25 +1,38 @@
-from fastapi import FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.app.api.cards import router as cards_router
-from backend.app.api.mcp import router as mcp_router
-from backend.app.api.plan import router as plan_router
-from backend.app.api.profile import router as profile_router
-from backend.app.api.transport import router as transport_router
+from backend.app.api import cards, mcp, plan, profile, transport
+from backend.app.api.errors import Problem, install_error_handlers
+from backend.app.api.security import require_api_key
 from backend.app.config import settings
 
-app = FastAPI(title="Assistant touristique Île-de-France", version="0.1.0")
+app = FastAPI(title="Assistant touristique Île-de-France", version="1.0.0")
+install_error_handlers(app)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "X-API-Key"],
+    expose_headers=["Location"],
 )
-app.include_router(plan_router)
-app.include_router(profile_router)
-app.include_router(cards_router)
-app.include_router(transport_router)
-app.include_router(mcp_router)
+
+# The version is in the path: a breaking change gets /v2 and leaves /v1 running.
+v1 = APIRouter(
+    prefix="/v1",
+    dependencies=[Depends(require_api_key)],
+    responses={401: {"model": Problem}, 422: {"model": Problem}},
+)
+for router in (
+    plan.router,
+    plan.recommendations_router,
+    profile.router,
+    profile.questionnaire_router,
+    cards.router,
+    transport.router,
+    mcp.router,
+):
+    v1.include_router(router)
+app.include_router(v1)
 
 
 @app.get("/health", tags=["health"])

@@ -17,19 +17,19 @@ TRIP = {"date": "2026-12-14", "start_latitude": 48.8566, "start_longitude": 2.35
 
 def _generate(client: TestClient, **extra: Any) -> dict[str, Any]:
     response = client.post(
-        "/plan/generate", json={"trip_config": TRIP, "pois": _sample_pois(), **extra}
+        "/v1/plans", json={"trip_config": TRIP, "pois": _sample_pois(), **extra}
     )
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
     return response.json()
 
 
 def test_profile_is_used_and_disliked_places_are_left_out(api_client: TestClient) -> None:  # noqa: F811
     store = InMemoryProfileStore()
     app.dependency_overrides[get_profile_store] = lambda: store
-    created = api_client.post("/profile", json={"answers": {}})
+    created = api_client.post("/v1/profiles", json={"answers": {}})
     profile_id = created.json()["profile"]["profile_id"]
     swipe = api_client.post(
-        "/cards/swipe",
+        "/v1/swipes",
         json={
             "event_id": "11111111-1111-1111-1111-111111111111",
             "profile_id": profile_id,
@@ -50,17 +50,17 @@ def test_profile_is_used_and_disliked_places_are_left_out(api_client: TestClient
 def test_unknown_profile_is_404(api_client: TestClient) -> None:  # noqa: F811
     app.dependency_overrides[get_profile_store] = InMemoryProfileStore
     response = api_client.post(
-        "/plan/generate", json={"profile_id": "22222222-2222-2222-2222-222222222222"}
+        "/v1/plans", json={"profile_id": "22222222-2222-2222-2222-222222222222"}
     )
     assert response.status_code == 404
 
 
 def test_replan_keeps_travel_times_delay_and_closures(api_client: TestClient) -> None:  # noqa: F811
     planned = _generate(api_client)
-    plan_url = f"/plan/{planned['plan_id']}"
+    plan_url = f"/v1/plans/{planned['plan_id']}"
     louvre = _sample_pois()[0]
     from_hotel = api_client.get(
-        "/transport/journey",
+        "/v1/journeys",
         params={
             "origin_lat": TRIP["start_latitude"],
             "origin_lon": TRIP["start_longitude"],
@@ -69,8 +69,8 @@ def test_replan_keeps_travel_times_delay_and_closures(api_client: TestClient) ->
         },
     ).json()["duration_minutes"]
 
-    api_client.post(f"{plan_url}/replan", json={"type": "closure", "poi_id": "seed:bistrot"})
-    later = api_client.post(f"{plan_url}/replan", json={"type": "delay", "delay_minutes": 60})
+    api_client.post(f"{plan_url}/events", json={"type": "closure", "poi_id": "seed:bistrot"})
+    later = api_client.post(f"{plan_url}/events", json={"type": "delay", "delay_minutes": 60})
 
     steps = later.json()["steps"]
     # The closed place stays closed, and the louvre leg keeps its real travel time.
@@ -105,9 +105,11 @@ def test_validator_feedback_changes_the_next_attempt() -> None:
 
 def test_plan_keeps_a_readable_message_log(api_client: TestClient) -> None:  # noqa: F811
     planned = _generate(api_client, locked_ids=["seed:louvre"])
-    url = f"/plan/{planned['plan_id']}"
-    api_client.post(f"{url}/replan", json={"type": "closure", "poi_id": "seed:unknown"})
-    api_client.post(f"{url}/replan", json={"type": "closure", "poi_id": "seed:bistrot"})
+    url = f"/v1/plans/{planned['plan_id']}"
+    refused = api_client.post(f"{url}/events", json={"type": "closure", "poi_id": "seed:unknown"})
+    assert refused.status_code == 409
+    assert "not in the plan" in refused.json()["detail"]
+    api_client.post(f"{url}/events", json={"type": "closure", "poi_id": "seed:bistrot"})
 
     log = api_client.get(f"{url}/messages", params={"format": "text"}).text
 

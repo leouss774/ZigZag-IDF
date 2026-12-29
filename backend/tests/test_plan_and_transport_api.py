@@ -114,7 +114,7 @@ def api_client() -> TestClient:
 
 def test_plan_lifecycle_generate_get_replan_steps_and_ics(api_client: TestClient) -> None:
     gen = api_client.post(
-        "/plan/generate",
+        "/v1/plans",
         json={
             "user_id": "u1",
             "trip_config": {
@@ -128,19 +128,20 @@ def test_plan_lifecycle_generate_get_replan_steps_and_ics(api_client: TestClient
             "locked_ids": ["seed:louvre"],
         },
     )
-    assert gen.status_code == 200
+    assert gen.status_code == 201
     body = gen.json()
     plan_id = body["plan_id"]
+    assert gen.headers["location"] == body["links"]["self"] == f"/v1/plans/{plan_id}"
     assert body["is_valid"] is True
     assert len(body["steps"]) == 2
     assert "Musée du Louvre" in body["narrative"]
 
-    fetched = api_client.get(f"/plan/{plan_id}")
+    fetched = api_client.get(f"/v1/plans/{plan_id}")
     assert fetched.status_code == 200
     assert fetched.json()["plan_id"] == plan_id
 
     replanned = api_client.post(
-        f"/plan/{plan_id}/replan",
+        f"/v1/plans/{plan_id}/events",
         json={"type": "closure", "poi_id": "seed:bistrot"},
     )
     assert replanned.status_code == 200
@@ -149,38 +150,38 @@ def test_plan_lifecycle_generate_get_replan_steps_and_ics(api_client: TestClient
     assert "Fermeture imprévue" in (re_body["replan_reason"] or "")
 
     patched = api_client.patch(
-        f"/plan/{plan_id}/steps",
+        f"/v1/plans/{plan_id}",
         json={"locked_ids": ["seed:louvre"], "excluded_poi_ids": []},
     )
     assert patched.status_code == 200
     assert len(patched.json()["steps"]) == 2
 
-    ics = api_client.get(f"/plan/{plan_id}/export.ics")
+    ics = api_client.get(f"/v1/plans/{plan_id}/export.ics")
     assert ics.status_code == 200
     assert "text/calendar" in ics.headers["content-type"]
     assert "BEGIN:VCALENDAR" in ics.text
     assert "Musée du Louvre" in ics.text
 
-    listed = api_client.get("/plan", params={"user_id": "u1"})
+    listed = api_client.get("/v1/plans", params={"user_id": "u1"})
     assert listed.status_code == 200
     assert len(listed.json()) == 1
 
-    exported_json = api_client.get(f"/plan/{plan_id}/export.json")
+    exported_json = api_client.get(f"/v1/plans/{plan_id}/export.json")
     assert exported_json.status_code == 200
     assert exported_json.json()["plan_id"] == plan_id
 
-    deleted = api_client.delete(f"/plan/{plan_id}")
+    deleted = api_client.delete(f"/v1/plans/{plan_id}")
     assert deleted.status_code == 204
-    assert api_client.get(f"/plan/{plan_id}").status_code == 404
+    assert api_client.get(f"/v1/plans/{plan_id}").status_code == 404
 
 
 def test_transport_endpoints_and_404_plan(
     api_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert api_client.get("/plan/nonexistent").status_code == 404
+    assert api_client.get("/v1/plans/nonexistent").status_code == 404
 
     journey = api_client.get(
-        "/transport/journey",
+        "/v1/journeys",
         params={
             "origin_lat": 48.8606,
             "origin_lon": 2.3376,
@@ -191,7 +192,7 @@ def test_transport_endpoints_and_404_plan(
     assert journey.status_code == 200
     assert journey.json()["source"] == "haversine_fallback"
 
-    disruptions = api_client.get("/transport/disruptions")
+    disruptions = api_client.get("/v1/disruptions")
     assert disruptions.status_code == 200
     assert disruptions.json()["is_fallback"] is True
 
@@ -201,7 +202,7 @@ def test_transport_endpoints_and_404_plan(
         lambda db, **kw: [{"stop_id": "S1", "stop_name": "Louvre-Rivoli", "distance_m": 120.0}],
     )
     stops = api_client.get(
-        "/transport/stops/nearby",
+        "/v1/stops",
         params={"latitude": 48.8606, "longitude": 2.3376},
     )
     assert stops.status_code == 200

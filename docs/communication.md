@@ -66,7 +66,7 @@ Rejected: **broadcast** (receivers would get messages they cannot use), **publis
 
 ## See it
 
-`GET /plan/{plan_id}/messages?format=text`
+`GET /v1/plans/{plan_id}/messages?format=text`
 
 ## Rules
 

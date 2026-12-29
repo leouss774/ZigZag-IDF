@@ -1,71 +1,51 @@
 openapi: 3.1.0
 info:
   title: Assistant touristique Île-de-France
-  version: 0.1.0
+  version: 1.0.0
 paths:
-  /plan/generate:
+  /v1/plans:
     post:
       tags:
-      - plan
+      - plans
       summary: Generate Plan
       description: Plan a day through the main graph (supervisor, ranking, planning)
         and save it.
-      operationId: generate_plan_plan_generate_post
+      operationId: generate_plan_v1_plans_post
+      security:
+      - APIKeyHeader: []
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/PlanGenerateRequest'
-        required: true
       responses:
-        '200':
+        '201':
           description: Successful Response
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlanResponse'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
         '422':
-          description: Validation Error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /plan/now:
-    post:
-      tags:
-      - plan
-      summary: Now Mode
-      description: Recommend immediate nearby POIs for the next 2 hours based on weather
-        & location.
-      operationId: now_mode_plan_now_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/NowModeRequest'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                additionalProperties: true
-                type: object
-                title: Response Now Mode Plan Now Post
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /plan:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
     get:
       tags:
-      - plan
+      - plans
       summary: List Plans
       description: List persisted itinerary plans, optionally filtered by user_id.
-      operationId: list_plans_plan_get
+      operationId: list_plans_v1_plans_get
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: user_id
         in: query
@@ -93,20 +73,28 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/PlanResponse'
-                title: Response List Plans Plan Get
-        '422':
-          description: Validation Error
+                title: Response List Plans V1 Plans Get
+        '401':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /plan/{plan_id}:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+  /v1/plans/{plan_id}:
     get:
       tags:
-      - plan
+      - plans
       summary: Get Plan
       description: Retrieve a persisted itinerary plan by ID.
-      operationId: get_plan_plan__plan_id__get
+      operationId: get_plan_v1_plans__plan_id__get
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: plan_id
         in: path
@@ -121,18 +109,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlanResponse'
-        '422':
-          description: Validation Error
+        '401':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
     delete:
       tags:
-      - plan
+      - plans
       summary: Delete Plan
       description: Delete a persisted itinerary plan.
-      operationId: delete_plan_plan__plan_id__delete
+      operationId: delete_plan_v1_plans__plan_id__delete
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: plan_id
         in: path
@@ -143,54 +139,27 @@ paths:
       responses:
         '204':
           description: Successful Response
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
         '422':
-          description: Validation Error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /plan/{plan_id}/replan:
-    post:
-      tags:
-      - plan
-      summary: Replan
-      description: Trigger the Live subgraph to adapt an itinerary after rain, closure,
-        or delay.
-      operationId: replan_plan__plan_id__replan_post
-      parameters:
-      - name: plan_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Plan Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ReplanRequest'
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlanResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /plan/{plan_id}/steps:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
     patch:
       tags:
-      - plan
+      - plans
       summary: Update Steps And Recalculate
       description: Lock/exclude steps and recalculate the itinerary through the live
         path.
-      operationId: update_steps_and_recalculate_plan__plan_id__steps_patch
+      operationId: update_steps_and_recalculate_v1_plans__plan_id__patch
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: plan_id
         in: path
@@ -211,20 +180,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlanResponse'
-        '422':
-          description: Validation Error
+        '401':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /plan/{plan_id}/messages:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+  /v1/plans/{plan_id}/events:
+    post:
+      tags:
+      - plans
+      summary: Replan
+      description: Trigger the Live subgraph to adapt an itinerary after rain, closure,
+        or delay.
+      operationId: replan_v1_plans__plan_id__events_post
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Plan Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplanRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanResponse'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '409':
+          description: The Replanner refused the request
+  /v1/plans/{plan_id}/messages:
     get:
       tags:
-      - plan
+      - plans
       summary: Get Plan Messages
       description: The messages the agents exchanged about this plan (``format=text``
         to read).
-      operationId: get_plan_messages_plan__plan_id__messages_get
+      operationId: get_plan_messages_v1_plans__plan_id__messages_get
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: plan_id
         in: path
@@ -248,19 +269,27 @@ paths:
           content:
             application/json:
               schema: {}
-        '422':
-          description: Validation Error
+        '401':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /plan/{plan_id}/export.ics:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+  /v1/plans/{plan_id}/export.ics:
     get:
       tags:
-      - plan
+      - plans
       summary: Export Plan Ics
       description: Export the itinerary as an iCalendar (.ics) file (UC8).
-      operationId: export_plan_ics_plan__plan_id__export_ics_get
+      operationId: export_plan_ics_v1_plans__plan_id__export_ics_get
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: plan_id
         in: path
@@ -274,19 +303,27 @@ paths:
           content:
             application/json:
               schema: {}
-        '422':
-          description: Validation Error
+        '401':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /plan/{plan_id}/export.json:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+  /v1/plans/{plan_id}/export.json:
     get:
       tags:
-      - plan
+      - plans
       summary: Export Plan Json
       description: Export full itinerary bundle as JSON for offline mode (UC8).
-      operationId: export_plan_json_plan__plan_id__export_json_get
+      operationId: export_plan_json_v1_plans__plan_id__export_json_get
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: plan_id
         in: path
@@ -302,35 +339,120 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-                title: Response Export Plan Json Plan  Plan Id  Export Json Get
-        '422':
-          description: Validation Error
+                title: Response Export Plan Json V1 Plans  Plan Id  Export Json Get
+        '401':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /profile/questionnaire:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+  /v1/recommendations:
     get:
       tags:
-      - profile
-      summary: Get Questionnaire
-      description: Questions to display; trait mappings stay server-side to avoid
-        steering answers.
-      operationId: get_questionnaire_profile_questionnaire_get
+      - recommendations
+      summary: Now Mode
+      description: Recommend immediate nearby POIs for the next 2 hours based on weather
+        & location.
+      operationId: now_mode_v1_recommendations_get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: latitude
+        in: query
+        required: false
+        schema:
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          default: 48.8566
+          title: Latitude
+      - name: longitude
+        in: query
+        required: false
+        schema:
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          default: 2.3522
+          title: Longitude
+      - name: radius_m
+        in: query
+        required: false
+        schema:
+          type: number
+          maximum: 10000.0
+          exclusiveMinimum: 0.0
+          default: 1500.0
+          title: Radius M
+      - name: duration_minutes
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 720
+          minimum: 15
+          default: 120
+          title: Duration Minutes
+      - name: dietary
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: 'null'
+          title: Dietary
+      - name: require_pmr
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Require Pmr
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 20
+          minimum: 1
+          default: 5
+          title: Limit
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/QuestionnaireView'
-  /profile:
+                type: object
+                additionalProperties: true
+                title: Response Now Mode V1 Recommendations Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+  /v1/profiles:
     post:
       tags:
-      - profile
+      - profiles
       summary: Create Profile
       description: Create a profile from questionnaire answers.
-      operationId: create_profile_profile_post
+      operationId: create_profile_v1_profiles_post
       requestBody:
         content:
           application/json:
@@ -344,18 +466,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProfileResponse'
-        '422':
-          description: Validation Error
+        '401':
+          description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /profile/{profile_id}:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - APIKeyHeader: []
+  /v1/profiles/{profile_id}:
     get:
       tags:
-      - profile
+      - profiles
       summary: Get Profile
-      operationId: get_profile_profile__profile_id__get
+      operationId: get_profile_v1_profiles__profile_id__get
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: profile_id
         in: path
@@ -371,20 +503,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProfileResponse'
-        '422':
-          description: Validation Error
+        '401':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /profile/{profile_id}/questionnaire:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+  /v1/profiles/{profile_id}/questionnaire:
     put:
       tags:
-      - profile
+      - profiles
       summary: Retake Questionnaire
       description: Replace the questionnaire baseline; active swipe feedback is replayed
         on it.
-      operationId: retake_questionnaire_profile__profile_id__questionnaire_put
+      operationId: retake_questionnaire_v1_profiles__profile_id__questionnaire_put
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: profile_id
         in: path
@@ -406,20 +546,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProfileResponse'
-        '422':
-          description: Validation Error
+        '401':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /cards/deck:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+  /v1/questionnaire:
+    get:
+      tags:
+      - profiles
+      summary: Get Questionnaire
+      description: Questions to display; trait mappings stay server-side to avoid
+        steering answers.
+      operationId: get_questionnaire_v1_questionnaire_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionnaireView'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - APIKeyHeader: []
+  /v1/decks:
     post:
       tags:
       - cards
       summary: Build Deck
       description: Discover, rank and compose the next cards, leaving out POIs already
         swiped.
-      operationId: build_deck_cards_deck_post
+      operationId: build_deck_v1_decks_post
       requestBody:
         content:
           application/json:
@@ -433,13 +608,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DeckResponse'
-        '422':
-          description: Validation Error
+        '401':
+          description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /cards/swipe:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - APIKeyHeader: []
+  /v1/swipes:
     post:
       tags:
       - cards
@@ -451,7 +634,7 @@ paths:
         A concurrent change to the same profile returns 409; retrying with the same
 
         ``event_id`` is then safe.'
-      operationId: record_swipe_cards_swipe_post
+      operationId: record_swipe_v1_swipes_post
       requestBody:
         content:
           application/json:
@@ -465,20 +648,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProfileResponse'
-        '422':
-          description: Validation Error
+        '401':
+          description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /transport/journey:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - APIKeyHeader: []
+  /v1/journeys:
     get:
       tags:
       - transport
       summary: Search Journey
       description: Compute a multimodal Île-de-France journey with cache and fallback
         flags.
-      operationId: search_journey_transport_journey_get
+      operationId: search_journey_v1_journeys_get
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: origin_lat
         in: query
@@ -526,19 +719,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JourneyResult'
-        '422':
-          description: Validation Error
+        '401':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /transport/disruptions:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+  /v1/disruptions:
     get:
       tags:
       - transport
       summary: Get Disruptions
       description: Fetch current IDFM transit disruptions.
-      operationId: get_disruptions_transport_disruptions_get
+      operationId: get_disruptions_v1_disruptions_get
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: line_id
         in: query
@@ -556,20 +757,28 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-                title: Response Get Disruptions Transport Disruptions Get
-        '422':
-          description: Validation Error
+                title: Response Get Disruptions V1 Disruptions Get
+        '401':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /transport/stops/nearby:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+  /v1/stops:
     get:
       tags:
       - transport
       summary: Get Nearby Stops
       description: Find nearest GTFS transit stops in PostGIS.
-      operationId: get_nearby_stops_transport_stops_nearby_get
+      operationId: get_nearby_stops_v1_stops_get
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: latitude
         in: query
@@ -620,20 +829,26 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-                title: Response Get Nearby Stops Transport Stops Nearby Get
-        '422':
-          description: Validation Error
+                title: Response Get Nearby Stops V1 Stops Get
+        '401':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /mcp/tools:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+  /v1/mcp/tools:
     get:
       tags:
       - mcp
       summary: List Mcp Tools
       description: Ask each configured server for its tools, at call time.
-      operationId: list_mcp_tools_mcp_tools_get
+      operationId: list_mcp_tools_v1_mcp_tools_get
       responses:
         '200':
           description: Successful Response
@@ -642,7 +857,21 @@ paths:
               schema:
                 additionalProperties: true
                 type: object
-                title: Response List Mcp Tools Mcp Tools Get
+                title: Response List Mcp Tools V1 Mcp Tools Get
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - APIKeyHeader: []
   /health:
     get:
       tags:
@@ -723,15 +952,6 @@ components:
       required:
       - cards
       title: DeckResponse
-    HTTPValidationError:
-      properties:
-        detail:
-          items:
-            $ref: '#/components/schemas/ValidationError'
-          type: array
-          title: Detail
-      type: object
-      title: HTTPValidationError
     JourneyResult:
       properties:
         duration_minutes:
@@ -786,40 +1006,6 @@ components:
       - duration_minutes
       title: JourneyResult
       description: Grounded journey estimate returned by PRIM or fallback layers.
-    NowModeRequest:
-      properties:
-        latitude:
-          type: number
-          title: Latitude
-          default: 48.8566
-        longitude:
-          type: number
-          title: Longitude
-          default: 2.3522
-        radius_m:
-          type: number
-          title: Radius M
-          default: 1500.0
-        duration_minutes:
-          type: integer
-          title: Duration Minutes
-          default: 120
-        dietary:
-          items:
-            type: string
-          type: array
-          title: Dietary
-        require_pmr:
-          type: boolean
-          title: Require Pmr
-          default: false
-        limit:
-          type: integer
-          title: Limit
-          default: 5
-      type: object
-      title: NowModeRequest
-      description: Query for immediate nearby activities in the next 2 hours (UC6).
     POI:
       properties:
         id:
@@ -956,11 +1142,49 @@ components:
             type: object
           type: array
           title: Vetoed
+        links:
+          additionalProperties:
+            type: string
+          type: object
+          title: Links
       type: object
       required:
       - plan_id
       title: PlanResponse
       description: API representation of a generated or updated itinerary plan.
+    Problem:
+      properties:
+        type:
+          type: string
+          title: Type
+          default: about:blank
+        title:
+          type: string
+          title: Title
+        status:
+          type: integer
+          title: Status
+        detail:
+          type: string
+          title: Detail
+        instance:
+          type: string
+          title: Instance
+        errors:
+          anyOf:
+          - items:
+              additionalProperties: true
+              type: object
+            type: array
+          - type: 'null'
+          title: Errors
+      type: object
+      required:
+      - title
+      - status
+      - detail
+      - instance
+      title: Problem
     Profile:
       properties:
         profile_id:
@@ -1210,29 +1434,8 @@ components:
       - duration_minutes
       title: TransitLeg
       description: Single multimodal segment inside an Île-de-France journey.
-    ValidationError:
-      properties:
-        loc:
-          items:
-            anyOf:
-            - type: string
-            - type: integer
-          type: array
-          title: Location
-        msg:
-          type: string
-          title: Message
-        type:
-          type: string
-          title: Error Type
-        input:
-          title: Input
-        ctx:
-          type: object
-          title: Context
-      type: object
-      required:
-      - loc
-      - msg
-      - type
-      title: ValidationError
+  securitySchemes:
+    APIKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
