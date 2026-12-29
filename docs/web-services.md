@@ -28,6 +28,7 @@
 | `GET /v1/recommendations` | What to do in the next hours | 200 | yes | yes |
 | `GET /v1/journeys`, `/v1/disruptions`, `/v1/stops` | Transport | 200 | yes | yes |
 | `GET /v1/mcp/tools` | Tools announced by the MCP servers | 200 | yes | yes |
+| `POST /v1/simulations` | Run a simulation (nothing stored) | 200 | yes | yes |
 
 Safe: does not change anything. Idempotent: sending it twice has the same effect as once.
 

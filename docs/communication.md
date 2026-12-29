@@ -21,7 +21,7 @@ Rejected: **broadcast** (receivers would get messages they cannot use), **publis
 | Timing | The sender's step ends; the receiver answers in its own step |
 | Reliability | Delivered inside one process, not lost |
 | Range | The agents of the graph, and the traveller |
-| Cost | About 3 messages for a plan, 5 for a replan |
+| Cost | About 4 messages for a plan, 5 for an event |
 
 ## Message format (after FIPA ACL)
 

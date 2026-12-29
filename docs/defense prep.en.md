@@ -1,169 +1,281 @@
-# Project Defense Preparation
+# Defence guide
 
-This note summarizes the design choices to defend for the multi-agent tourist assistant for Île-de-France. It is based on the [project specification](../Cahier%20des%20charges%20%E2%80%93%20Assistant%20touristique%20multi-agents%20Île-de-France.pdf), [MAS — Chapter 2: Communication](../MAS_Chap2_Communication.pdf), and the [repository architecture](architecture.md).
+4 January 2027, online. Web Services Programming and Multi-Agent Systems. 10 min presentation, 5 min demo, 15 min questions.
 
-> **Project status:** this describes the target design; it does not mean every component is already operational. The repository currently contains a scaffold and an initial `TripState`; the full graph, agents, integrations, and Redis persistence still need to be implemented and validated.
+Diagrams: [architecture.md](architecture.md), as images in [diagrams/](diagrams/). Results: [simulation.md](simulation.md).
 
-## 1. Problem and scope
+## 1. Presentation (10 minutes)
 
-The application acts as a personal tourist concierge: it learns a traveller's preferences, recommends activities to explore, then builds and adapts a realistic day plan using opening hours, travel, constraints, and context.
+| # | Time | Slide | Say |
+|---|---|---|---|
+| 1 | 1 min | Problem | A visitor in Île-de-France must choose among about 20,000 places. A good day depends on tastes, opening hours, travel, budget, diet, access and weather, and it changes during the day |
+| 2 | 1 min | What we built | It learns tastes, plans one day, adapts it live. Out of scope: booking, payment, several days |
+| 3 | 2 min | Architecture | The system diagram: app → REST API → agents → MCP servers → data |
+| 4 | 1.5 min | Web services | REST for the application, JSON-RPC (MCP) for the agents' tools. Resources, verbs, status codes, API key, one error format, OpenAPI |
+| 5 | 1 min | Environment | Six properties. Hardest: partially observable and dynamic |
+| 6 | 1.5 min | Agents | Six agents, their type, and what is deliberately not an agent |
+| 7 | 1 min | Communication | Shared state for data, FIPA-style messages for decisions; a sequence diagram |
+| 8 | 1 min | KPIs and insights | The KPI table, 0 violations over 28 runs, the price of hard rules |
 
-The specified scope covers Paris and the other seven Île-de-France departments. The specification excludes, among other things, trips outside Île-de-France, groups of more than six people, and booking or paying for tickets. Present these as scope boundaries, not as capabilities already delivered.
+End with one limit you would fix next: control is centralised.
 
-## 2. PEAS
+## 2. Demo (5 minutes)
 
-| Element | Definition for this system |
-|---|---|
-| **P — Performance** | Recommendation relevance; strict constraint satisfaction; feasible itinerary and opening hours; reasonable travel time and distance; diversity of suggestions; card acceptance and user feedback; response time. Metrics and thresholds still need to be defined and measured. |
-| **E — Environment** | Traveller or group, Île-de-France attractions and POIs, opening hours, transport, weather, events, and other external sources. The real world changes, and sources may be incomplete or out of date. |
-| **A — Actuators** | Ask onboarding and trip-planning questions; display cards and explanations; record a swipe; propose an itinerary and transport options; report a change and present an updated plan. |
-| **S — Sensors** | Questionnaire answers, preferences, trip configuration, swipes, and feedback; POI, opening-hours, transport, weather, and event data received from sources or integrated services. |
+**Before recording or presenting**
 
-### Environment properties
+```powershell
+docker compose --profile frontend up -d --build
+```
 
-| Property | Classification | Reason |
+Open `http://localhost:8081/?screen=simulation` and `http://localhost:8000/docs` (**Authorize**: `zigzag-demo-key`). Run each scenario once so data is cached.
+
+| Time | Do | Say | Look at |
+|---|---|---|---|
+| 1 min | Sofia, **I insist on a place** | "I ask to keep a place. The Guardian refuses: its accessibility is not verified. A message is a request, not an order" | The REFUSE line, places vetoed |
+| 1 min | Sofia, **It rains** | "The Replanner agrees, rebuilds, proposes; the Validator accepts" | Outdoor visits 2 → 0, the conversation |
+| 1 min | Hiroshi & Aiko, **Tight budget** | "I change one input and the KPIs move" | Cost 22 € → 0 €, one veto |
+| 1 min | Sofia, **Transport disruption** | "Trips take twice as long, so the day changes" | Travel time about 65 → 79 min |
+| 1 min | In `/docs`: `GET /v1/mcp/tools` | "The agents' tools are announced by three MCP servers" | Tool names and schemas |
+
+Figures come from open data and can differ slightly. Say what you see.
+
+**If asked to go further** (in `/docs`)
+
+1. `POST /v1/plans` with `{"trip_config": {"date": "2027-01-09", "search_radius_m": 4000}}` → 201 and a `Location` header.
+2. `POST /v1/plans/{plan_id}/events` with `{"type": "closure", "poi_id": "unknown"}` → 409, the Replanner refuses.
+3. `GET /v1/plans/{plan_id}/messages?format=text` → the conversation.
+4. Call `/v1/plans` without authorising → 401 in Problem Details format.
+5. `docker compose logs mcp-places --tail 10` → the MCP requests.
+
+## 3. Questions on multi-agent systems
+
+### Theory
+
+**What is an agent?**
+Something situated in an environment that perceives it and acts on it, autonomously, towards objectives.
+
+**Weak and strong notion of agency?**
+Weak: autonomy, reactivity, pro-activeness, social ability. Strong adds mental states: beliefs, knowledge, desires, intentions, obligations.
+
+**Agent or object?**
+"Objects do it for free; agents do it because they want to." A method call always runs. A request can be refused. An agent encapsulates the decision to act.
+
+**What is PEAS?**
+Performance measure, Environment, Actuators, Sensors. Written before choosing the architecture.
+
+**The six properties of an environment?**
+Observable, single or multi-agent, deterministic, episodic, static, discrete.
+
+**What is a rational agent?**
+It chooses the action expected to maximise its performance measure, given what it has perceived and what it knows. Rational is not omniscient.
+
+**Bounded rationality, satisficing?**
+Perfect rationality is impossible in practice. Satisficing: search until good enough, then stop.
+
+**The five agent programs?**
+Simple reflex, model-based reflex, goal-based, utility-based, learning.
+
+**The architectures?**
+Reactive (perceive, act: subsumption), deliberative (model and plan: STRIPS), BDI (beliefs, desires, intentions, commitment), hybrid (layers: TouringMachines, InteRRaP), learning and LLM agents (ReAct).
+
+**What makes a system multi-agent?** (Jennings, Sycara, Wooldridge)
+Limited viewpoint, no global control, decentralised data, asynchronous computation.
+
+**Demazeau's vowels?**
+Agents, Environment, Interactions, Organisation, later User.
+
+**Emergence and self-organisation?**
+Emergence: something new at group level that no individual has. Self-organisation: order built from inside, without external control. They are different.
+
+**Direct and indirect communication?**
+Indirect goes through the environment: perception, signals, stigmergy, blackboard. Direct is a message: unicast, broadcast, publish/subscribe.
+
+**What is a speech act?**
+Saying is doing. Locution (words), illocution (act), perlocution (effect). Searle: assertive, directive, commissive, expressive, declaration.
+
+**What is in a FIPA ACL message?**
+Performative, sender, receiver, content, language, ontology, protocol, conversation id, reply-with or reply-by.
+
+**What is an ontology?**
+The shared vocabulary that gives a content the same meaning to both sides.
+
+**FIPA-Request?**
+`request` → `refuse` or `agree` → `inform` done or `failure`.
+
+### On our project
+
+**Your PEAS?**
+P: valid day, no rule broken, match with tastes, little travel, fast answer. E: traveller, places, hours, transport, weather, events. A: cards, a day plan, changes to it, explanations. S: answers, swipes, trip settings, place, weather and transport data.
+
+**Classify your environment.**
+Partially observable (tastes are guessed, data is incomplete), multi-agent, stochastic (weather, closures), sequential (swipes change later plans), dynamic, mixed discrete and continuous.
+
+**Which agents, and of which type?**
+
+| Agent | Type | Task |
 |---|---|---|
-| Observability | Partially observable | The system does not fully know user preferences, local conditions, or how current every data source is. |
-| Number of agents | Multi-actor environment; multi-agent software by design | Users and services have distinct roles. However, an API, database, or POI is not automatically an agent merely because the system uses it. |
-| Determinism | Non-deterministic at system level | External data changes, users react, and LLM outputs can vary. Rules and the solver can still be deterministic for given inputs. |
-| Temporal structure | Sequential | Questionnaire answers, swipes, recommendations, the plan, and feedback affect later steps. |
-| Dynamics | Dynamic | Opening hours, weather, events, and transport conditions change over time. |
-| Nature | Mixed | Activity choices are discrete, while locations, durations, and distances are numerical and may be continuous. |
+| Profile | Model-based, learning | Keep and update a model of tastes |
+| Recommender | Utility-based | Order places by affinity |
+| Guardian | Simple reflex | Maintenance: never let a forbidden place through |
+| Planner | Goal and utility-based | Achievement: build the best day |
+| Validator | Simple reflex | Maintenance: never show an invalid day as valid |
+| Replanner | Model-based, goal-based | Keep the day feasible after a change |
 
-**Oral-defense nuance:** having several agents in our software does not automatically make the entire environment a multi-agent system. The classification depends on the modelling boundary and which entities are considered autonomous.
+**Why are search, weather and transport not agents?**
+They take no decision towards an objective: they are tools. "Agenthood is a modelling decision", and a classic pitfall is seeing agents everywhere.
 
-## 3. Agent types and responsibilities
+**Why several agents and not one?**
+Different tasks and types: a rule must not be traded against a preference. It is modular and testable. One LLM agent would give no guarantee on diet or access.
 
-The classification depends on the task; not every component needs to be an LLM agent.
+**Which architecture?**
+Hybrid in the sense that rule-based checks sit beside a deliberative planner. It is not a layered architecture like InteRRaP: say so.
 
-| Component | Chosen behaviour type | Why |
-|---|---|---|
-| **Profiler** | Model-based, with learning updates | Builds and updates a representation of user traits and preferences. |
-| **Trip Intake** | Goal-directed and context-aware | Collects the information needed to configure a trip. |
-| **Constraint Guardian** | Rule-based reactive checker | Checks explicit constraints; their enforcement should not rely on LLM-generated text alone. |
-| **POI Discovery, Dining, Events, Transport, Context** | Specialized search and enrichment agents | Find candidates or useful information from the inputs and external services. |
-| **Ranking** | Utility-based | Balances profile affinity, constraints, interest, diversity, and travel cost. |
-| **Feedback Learner** | Learning component | Updates the profile from swipes and feedback; this does not imply retraining the LLM. |
-| **Itinerary Optimizer** | Goal- and utility-based planning | Searches for a high-quality plan under constraints; optimization is delegated to a deterministic solver, not the LLM alone. |
-| **Critic/Validator** | Verification component | Checks plan consistency and rule compliance before it is shown. |
-| **Replanner** | Model-based, goal- and utility-directed | Revises the plan when a context change or constraint makes it unsuitable. |
-| **Card Composer and Narrator** | Constrained content generation | Explain recommendations and narrate the plan using already selected and validated data. |
+**Why not BDI?**
+The Replanner is close (beliefs: context; intention: the current plan), but we have no explicit desires or commitment strategy. It reconsiders only when an event arrives or the Validator rejects.
 
-The **Supervisor** coordinates the workflow; it does not need to be an omniscient agent that makes every domain decision.
+**Why not purely reactive, or purely deliberative?**
+Reactive cannot plan a day. With only deliberation, a hard rule would depend on the planner's score, and planning is too slow for simple vetoes.
 
-## 4. Selected architecture
+**How does the Recommender compute utility?**
+A weighted mean of the traveller's scores on the traits linked to the place's tags, weighted by tag relevance and by confidence, pulled towards 0.5 so that one tag cannot give an extreme value. Close scores are separated by distance.
 
-### Controlled graph orchestration
+**How does it learn?**
+A questionnaire gives six trait scores. Each swipe moves the traits linked to the place by 0.05 × the tag weight, up or down. No LLM is retrained. It is not reinforcement learning.
 
-The target design is **LangGraph with a Supervisor, subgraphs, and typed shared state**:
+**How does the Planner work?**
+An orienteering problem with time windows: visit the most valuable places within the day, with opening hours, budget and one meal per slot. The solver searches for 3 seconds and returns the best found: satisficing, not proven optimal.
 
-- Onboarding, trip setup, and discovery/swipes form the personalization workflows.
-- Planning and Live form the itinerary-planning and replanning workflows.
-- Nodes perform defined tasks and update the state; conditional edges choose the next step.
-- Independent searches may run in parallel when dependencies and result-merging rules are defined.
-- Schemas in `shared/` define the data and formats exchanged between components.
+**How do agents communicate?**
+Two ways. Places, travel times and the plan are in the shared state: a blackboard. Vetoes, priorities, proposals and refusals are unicast messages after FIPA ACL.
 
-The repository's initial `TripState` is a scaffold. It must be made more precise (profile, trip configuration, POI, plan steps, errors, and merge rules) before it can serve as the complete contract.
+**Why not broadcast or publish/subscribe?**
+Receivers are few and known. Broadcast sends useless messages; subscription adds a mechanism for nothing.
 
-### Hybrid architecture: meaning and limitation
+**How do they coordinate?**
+By the organisation (the graph fixes the order), by protocols (request, propose and accept or reject), and by a bounded repair: one request, then the result is reported.
 
-The project combines LLMs for interpretation and writing, deterministic code for rules and optimization, and external integrations for data. It is reasonable to call this **hybrid in the sense that it combines techniques**. Do not present it as a classical layered reactive/BDI hybrid architecture: LangGraph alone does not implement that design.
+**Is there negotiation?**
+No. No task has several agents competing for it. A Contract Net (call for proposals, bids, award) would fit if, for example, several planners proposed days.
 
-### Why this choice?
+**What if a message is lost?**
+It cannot be inside one process, so there is no `reply-by` deadline. As separate services we would need one. Safety never depends on a message: the Validator re-checks the plan itself.
 
-- The graph makes workflow, branching, and responsibilities explicit and testable.
-- Shared state coordinates components without requiring a network protocol between every node.
-- Specialized agents are easier to evolve and test than one agent responsible for everything.
-- Rules and the solver reduce the risk of generated output violating constraints.
-- The Supervisor provides global control without requiring autonomous negotiation among all agents.
+**Is it really multi-agent?**
+Partly. Limited viewpoint and separate responsibilities: yes. No global control and asynchrony: no. It is a centralised, sequential multi-agent system, chosen for predictability.
 
-### Alternatives not selected
+**Is there emergence or self-organisation?**
+No. The order is designed. We do not claim it.
 
-| Alternative | Why it is not the primary architecture |
+**Where is the LLM?**
+Only to reword a validated plan and explain a replan. Without a key, a fixed text is used. It chooses no place and no tool.
+
+## 4. Questions on web services
+
+### Theory
+
+**What is an API? A web service?**
+An API is a contract to use a piece of software. A web service is an API offered over a network with web protocols. Every web service is an API; a library's API is not a web service.
+
+**Types of API?**
+By audience: public, partner, private, composite. By style: REST, SOAP, RPC (JSON-RPC, gRPC), GraphQL, event-driven (webhooks, WebSocket, SSE).
+
+**The REST constraints?**
+Client-server, stateless, cacheable, uniform interface, layered system, code on demand (optional).
+
+**Richardson levels?**
+0: one URL, one verb. 1: resources. 2: HTTP verbs and status codes. 3: hypermedia links.
+
+**Safe and idempotent?**
+Safe changes nothing (GET). Idempotent has the same effect once or twice (GET, PUT, DELETE). POST is neither; PATCH is not guaranteed.
+
+**PUT and PATCH?**
+PUT replaces the resource. PATCH changes part of it.
+
+**401, 403, 404, 409, 422?**
+Not authenticated; authenticated but not allowed; not found; conflict with the current state; well-formed but invalid.
+
+**SOAP against REST?**
+SOAP: a protocol with XML envelopes, a WSDL contract and WS-* standards. REST: an architectural style, usually JSON over HTTP, using HTTP's own verbs and codes.
+
+**GraphQL, gRPC?**
+GraphQL: one endpoint, the client chooses the fields. gRPC: binary Protocol Buffers over HTTP/2, with streaming.
+
+**API key, OAuth 2.0, JWT?**
+A key identifies an application. OAuth 2.0 delegates access on behalf of a user. JWT is a signed token format that carries claims.
+
+**What is CORS?**
+The browser blocks a page from reading another origin's responses unless that server allows the origin. It protects the user; it is not authentication.
+
+**What is MCP?**
+An open protocol connecting AI applications to tools and data: host, client, server; tools, resources, prompts; JSON-RPC 2.0 over `stdio` or Streamable HTTP.
+
+**MCP against function calling and against A2A?**
+Function calling is how a model asks for a function; MCP is how the application discovers and calls it on a server. A2A is for agents talking to other agents; MCP is for agents using tools.
+
+### On our project
+
+**Is your API RESTful?**
+Level 2: resources, verbs, status codes. Plans carry links, a first step to level 3. Caching is server-side only: no HTTP cache headers.
+
+**Show the resources.**
+`/v1/profiles`, `/v1/plans`, `/v1/plans/{id}/events`, `/v1/plans/{id}/messages`, `/v1/swipes`, `/v1/decks`, `/v1/journeys`.
+
+**Why are events and simulations POSTs?**
+An event is a new fact recorded on a plan. A simulation is a calculation with a structured input; nothing is stored.
+
+**Why 409 when an agent refuses?**
+The request is valid but cannot be applied to the plan's current state.
+
+**How do you handle errors?**
+One format, Problem Details (RFC 9457), with no internal detail on 500.
+
+**How do you secure it?**
+An `X-API-Key` compared in constant time, and a CORS allow list. It does not identify a user, and the web app exposes it. Production needs OAuth 2.0, HTTPS and rate limiting.
+
+**How do you version?**
+In the path. A breaking change would go to `/v2`.
+
+**Synchronous or asynchronous?**
+Synchronous: planning answers in a few seconds. With longer jobs we would return 202 and a status resource.
+
+**Is it microservices?**
+No. One API service, three tool servers sharing the codebase and the database. Calling it microservices would be wrong.
+
+**Why MCP and not just functions?**
+One interface per data source, discoverable at run time, reusable by another client. The price: a plan took about 5 to 7 s through MCP against about 4 s directly.
+
+**Does your agent choose its tools?**
+No, the code does. So it is not a ReAct agent.
+
+**What happens if an MCP server or an external API is down?**
+The client calls the source directly and reports it in `errors`. Weather and transport also fall back to cached or estimated values, marked as such.
+
+## 5. Practical questions: where to look
+
+| "Show me…" | Open |
 |---|---|
-| One reactive agent | Too short-sighted for personalization followed by a multi-step itinerary with trade-offs. |
-| One all-powerful LLM | Hard to control and test; it cannot guarantee opening hours, constraint compliance, or correct optimization. |
-| Fully decentralized negotiating agents | Adds coordination, failure modes, and observability requirements without a current need for autonomous negotiation. |
-| Purely deterministic planning | Reliable for rules and optimization, but insufficient by itself for interpreting preferences and generating natural explanations. |
-| Full BDI architecture | Explicit beliefs, desires, intentions, and commitment-revision rules are not established requirements. LangGraph does not provide BDI automatically. |
+| The routing | `agents/graph/supervisor.py` |
+| The graph | `agents/graph/main_graph.py` |
+| A refusal | `agents/nodes/constraint_guardian.py`, `agents/nodes/replanner.py` |
+| The message format | `shared/messaging.py` |
+| The optimizer | `optimization/toptw.py` |
+| The recommender | `personalization/affinity.py` |
+| A REST route | `backend/app/api/plan.py` |
+| Authentication, errors | `backend/app/api/security.py`, `errors.py` |
+| An MCP server and client | `agents/mcp_servers/weather.py`, `agents/tools/mcp_client.py` |
+| The simulation | `evaluation/simulation.py` |
+| Add a performative | `Performative` in `shared/messaging.py` |
+| Add a tool | A `@server.tool` function in the MCP server, then a method in the client |
+| Add a scenario | `SCENARIOS` in `evaluation/simulation.py`, and the screen's presets |
 
-## 5. Communication between components
+## 6. Say these honestly
 
-Chapter 2 distinguishes **direct messages** from **indirect communication through the environment**, including a shared blackboard. For this project, the primary choice is **shared state acting as a blackboard**, coordinated by the graph.
+- Control is centralised and sequential.
+- No negotiation between agents.
+- Simulated results only; NPS, swipe rate and accepted plans need real users.
+- Most places publish no price, and an unknown price counts as free.
+- Events without published times are assumed open all day.
+- Without an IDFM key, travel times are estimates.
+- The app identifies a client, not a user.
 
-### Example flow
-
-1. **Trip Intake** writes the date, group, budget, and constraints to the state.
-2. **Constraint Guardian** reads the constraints; discovery agents use them to find candidates.
-3. **Ranking** adds a ranking and factual reasons for the candidates.
-4. **Itinerary Optimizer** reads the candidates and constraints to create a plan.
-5. **Validator** checks the plan; if needed, the graph routes execution to **Replanner**.
-6. **Narrator** reads the validated plan and presents it to the user.
-
-Agents do not freely converse with one another: they read and update agreed fields, while the Supervisor controls the workflow.
-
-### Communication characteristics
-
-| Communication question | Target choice |
-|---|---|
-| **Addressing** | A node or subgraph is selected by graph transitions; state can also be read by multiple steps. |
-| **Medium** | Structured LangGraph state (`TripState`) with shared typed contracts; not free-form prose exchanged between agents. |
-| **Persistence** | Execution state for orchestration; persistent checkpoints can be configured if graph resumption is needed. Redis is considered for caching/checkpoints, not as the messaging protocol. |
-| **Timing** | Graph-controlled transitions; network calls to providers are handled separately with explicit timeouts and errors. |
-| **Reliability** | A state update does not guarantee external data is accurate. Validate results, handle failures, and never rely on LLM text alone for strict constraints. |
-| **Range** | Data is available to authorized nodes in the graph, with logical separation by schema and workflow. |
-| **Cost** | No additional LLM conversation is needed for every handoff; LLM and API calls remain the main external costs. |
-
-A LangGraph transition that passes state resembles a **directed handoff controlled by the orchestrator**, but it is not a network message between autonomous agents or an ACL protocol. The design is therefore primarily indirect (blackboard), with explicit graph coordination.
-
-### Semantics and protocols
-
-- Use typed structures and stable identifiers for POIs, opening hours, constraints, and plan steps.
-- Define units, time zones, required fields, provenance, and validation status to prevent inconsistent interpretations.
-- The project does not currently need ACL performatives such as `request`, `agree`, or `inform` between nodes; node invocation and state updates are sufficient.
-- If agents become autonomous services, define a proper request/response contract, errors, timeouts, authentication, versioning, and discovery mechanism.
-- **A2A** is therefore unnecessary in the current architecture; it becomes relevant if agents are deployed independently and need to interoperate over a network.
-- Places, weather, and transport clients are adapters to external sources, not communication channels between agents.
-
-## 6. Multi-agent organization: A + E + I + O
-
-- **A — Agents:** profiling, discovery, ranking, planning, validation, and narration agents.
-- **E — Environment:** traveller, POIs, opening hours, transport, weather, events, and data providers.
-- **I — Interactions:** structured shared state, graph transitions, tool calls, and user feedback.
-- **O — Organization:** central Supervisor, workflow-specific subgraphs, and specialized nodes.
-
-This centralized organization is chosen because the user journey must be coherent and verifiable. It is easier to control, but it creates a dependency on the Supervisor and on a well-defined shared state.
-
-## 7. Evaluation criteria to propose
-
-The specification's goals can be made measurable with metrics such as:
-
-- proportion of plans that satisfy every strict constraint;
-- recommendation relevance measured through swipes or test scenarios;
-- opening-hours feasibility and source-data quality;
-- travel duration and distance in generated itineraries;
-- recommendation diversity and degree of personalization;
-- latency, execution cost, and behaviour when a provider is unavailable.
-
-Each metric needs a definition, test set, and target threshold; do not claim a result without measuring it.
-
-## 8. Limitations and answers to difficult questions
-
-**“Why not let the agents coordinate freely?”**  
-The current need is a known, testable workflow, not negotiation between autonomous actors. The graph controls ordering and reduces ambiguity.
-
-**“Doesn't shared state create coupling?”**  
-Yes. Keep it a minimal, typed, versioned contract, with clear ownership of fields and explicit merge rules.
-
-**“Why Redis?”**  
-Redis is an option for caching and/or fast checkpoints. It is neither the durable POI database—that role is intended for PostgreSQL/PostGIS—nor the primary communication mechanism. Its actual integration still needs to be verified.
-
-**“How do you prevent a hallucination from creating a bad itinerary?”**  
-Ground generation in tool results, validate structured outputs, enforce constraints in deterministic code, and validate the plan before narrating it.
-
-**“What is the main limitation of this architecture?”**  
-It depends on external data that may be incomplete or out of date; it also adds LLM/API cost and latency. Data errors must be visible, and replanning loops must be bounded.
-
-## 9. Short answer to memorize
-
-> “Our environment is partially observable, sequential, and dynamic. We chose a centralized LangGraph workflow with specialized agents coordinated by a Supervisor and structured shared state acting as a blackboard. LLMs help interpret preferences and explain results, while rules and a solver check constraints and itineraries. This choice improves control and testability; its trade-offs are dependence on external data, model costs, and coupling that must be managed in the shared state.”
+If you do not know an answer: say what the system does, and where you would check.
