@@ -49,6 +49,72 @@ services:
         condition: service_healthy
     restart: "no"
 
+  mcp-weather:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    command: python -m agents.mcp_servers.weather
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://zigzag:zigzag@postgres:5432/zigzag
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      # Local machine only: the servers have no authentication.
+      - "127.0.0.1:8101:8101"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+  mcp-transport:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    command: python -m agents.mcp_servers.transport
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://zigzag:zigzag@postgres:5432/zigzag
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      # Local machine only: the servers have no authentication.
+      - "127.0.0.1:8102:8102"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+  mcp-places:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    command: python -m agents.mcp_servers.places
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://zigzag:zigzag@postgres:5432/zigzag
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      # Local machine only: the servers have no authentication.
+      - "127.0.0.1:8103:8103"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
   api:
     build:
       context: .
@@ -61,9 +127,18 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://zigzag:zigzag@postgres:5432/zigzag
       REDIS_URL: redis://redis:6379/0
+      MCP_WEATHER_URL: http://mcp-weather:8101/mcp
+      MCP_TRANSPORT_URL: http://mcp-transport:8102/mcp
+      MCP_PLACES_URL: http://mcp-places:8103/mcp
     ports:
       - "8000:8000"
     depends_on:
+      mcp-weather:
+        condition: service_started
+      mcp-transport:
+        condition: service_started
+      mcp-places:
+        condition: service_started
       postgres:
         condition: service_healthy
       redis:

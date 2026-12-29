@@ -34,7 +34,7 @@ This describes the code as it is. It follows the method of MAS chapter 1: PEAS f
 |---|---|
 | Supervisor (`graph/supervisor.py`) | Fixed routing on an explicit intent. It is the organisation, not a decision maker |
 | Trip Intake (`nodes/trip_intake.py`) | Validates and completes the request |
-| Place, dining and event search (`nodes/discovery.py`) | Queries |
+| Place, dining and event search (`nodes/discovery.py`) | Queries, served as [MCP tools](mcp.md) |
 | Transport and Context (`nodes/transport.py`, `nodes/context.py`) | Sensors: travel times and weather |
 | Card Composer (`nodes/card_composer.py`) | Fills templates |
 | Narrator (`nodes/narrator.py`) | One LLM call that rewrites a validated plan; no tools, no loop |

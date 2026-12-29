@@ -17,6 +17,7 @@ from agents.graph.supervisor import Intent
 from agents.llm.client import LLMClient
 from agents.nodes.narrator import run_narrator
 from agents.nodes.replanner import explain_replan
+from agents.tools.mcp_client import make_places_client, make_weather_client
 from agents.tools.places_client import PlacesClient
 from agents.tools.prim_client import PrimClient
 from agents.tools.weather_client import WeatherClient
@@ -25,7 +26,7 @@ from backend.app.api.transport import get_prim_client
 from backend.app.core.cache import get_cache
 from backend.app.db.models.plan import PlanRecord
 from backend.app.db.repositories.poi_repo import get_poi_by_id, search_pois
-from backend.app.db.session import SessionLocal, get_db
+from backend.app.db.session import get_db
 from shared.messaging import (
     GUARDIAN,
     REPLANNER,
@@ -40,7 +41,7 @@ router = APIRouter(prefix="/plan", tags=["plan"])
 
 def get_weather_client() -> WeatherClient:
     """Dependency provider for WeatherClient."""
-    return WeatherClient(cache=get_cache())
+    return make_weather_client()
 
 
 def get_llm_client() -> LLMClient:
@@ -50,7 +51,7 @@ def get_llm_client() -> LLMClient:
 
 def get_places_client() -> PlacesClient:
     """Dependency provider for PlacesClient."""
-    return PlacesClient(session_factory=SessionLocal, cache=get_cache())
+    return make_places_client()
 
 
 class PlanGenerateRequest(BaseModel):

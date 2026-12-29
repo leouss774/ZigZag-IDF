@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.cards import router as cards_router
+from backend.app.api.mcp import router as mcp_router
 from backend.app.api.plan import router as plan_router
 from backend.app.api.profile import router as profile_router
 from backend.app.api.transport import router as transport_router
@@ -18,6 +19,7 @@ app.include_router(plan_router)
 app.include_router(profile_router)
 app.include_router(cards_router)
 app.include_router(transport_router)
+app.include_router(mcp_router)
 
 
 @app.get("/health", tags=["health"])

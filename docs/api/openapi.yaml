@@ -627,6 +627,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /mcp/tools:
+    get:
+      tags:
+      - mcp
+      summary: List Mcp Tools
+      description: Ask each configured server for its tools, at call time.
+      operationId: list_mcp_tools_mcp_tools_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response List Mcp Tools Mcp Tools Get
   /health:
     get:
       tags:

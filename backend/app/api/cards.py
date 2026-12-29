@@ -36,10 +36,14 @@ def get_poi_discovery() -> PoiDiscovery:
     """Candidate POIs for a trip, hard constraints applied (Dev B's discovery agent)."""
     # Imported lazily: discovery needs the database settings at import time.
     from agents.nodes.poi_discovery import run_poi_discovery
+    from agents.tools.mcp_client import make_places_client
 
     def discover(trip_config: dict[str, Any]) -> list[dict[str, Any]]:
         found = run_poi_discovery(
-            {"trip_config": trip_config}, limit=DECK_CANDIDATES, prefer_images=True
+            {"trip_config": trip_config},
+            places_client=make_places_client(),
+            limit=DECK_CANDIDATES,
+            prefer_images=True,
         )["pois"]
         return [poi for poi in found if MINOR_SIGHT_TAGS.isdisjoint(poi.get("tags") or [])]
 

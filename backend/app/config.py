@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     # the default is the Expo web dev server.
     cors_origins: list[str] = ["http://localhost:8081"]
 
+    # Empty: the agents call the data sources directly instead of through MCP.
+    mcp_weather_url: str = ""
+    mcp_transport_url: str = ""
+    mcp_places_url: str = ""
     llm_api_key: str = ""
     places_api_key: str = ""
     datatourisme_api_key: str = ""

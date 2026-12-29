@@ -7,17 +7,17 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from agents.tools.mcp_client import make_prim_client
 from agents.tools.prim_client import JourneyResult, PrimClient
-from backend.app.core.cache import get_cache
 from backend.app.db.repositories.transit_repo import find_nearest_stops
-from backend.app.db.session import SessionLocal, get_db
+from backend.app.db.session import get_db
 
 router = APIRouter(prefix="/transport", tags=["transport"])
 
 
 def get_prim_client() -> PrimClient:
     """Dependency provider for PrimClient backed by Redis cache and GTFS fallback."""
-    return PrimClient(cache=get_cache(), session_factory=SessionLocal)
+    return make_prim_client()
 
 
 @router.get("/journey", response_model=JourneyResult)
