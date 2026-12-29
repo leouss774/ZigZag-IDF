@@ -42,7 +42,10 @@ def run_optimizer(state: dict[str, Any]) -> dict[str, Any]:
         filtered_pois.append(p)
 
     if not filtered_pois:
-        filtered_pois = pois
+        # Nothing indoors: relax the rain filter only, never the exclusions.
+        filtered_pois = [
+            p for p in pois if str(p.get("id")) not in excluded_ids or str(p.get("id")) in locked_ids
+        ]
 
     # Build/slice travel matrix matching filtered_pois
     full_matrix = state.get("travel_matrix_min")

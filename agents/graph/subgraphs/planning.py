@@ -28,6 +28,7 @@ class PlanningState(TypedDict, total=False):
     liked: list[dict[str, Any]]
     locked_ids: list[str]
     excluded_poi_ids: list[str]
+    rejected_poi_ids: list[str]
     scores_by_id: dict[str, float]
     events: list[dict[str, Any]]
     context: dict[str, Any]

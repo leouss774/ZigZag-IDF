@@ -19,6 +19,7 @@ async def run_context(
 ) -> dict[str, Any]:
     """Fetch daily weather forecast and IDFM transit disruptions."""
     trip = state.get("trip_config") or {}
+    previous = state.get("context") or {}
     lat = float(trip.get("start_latitude", 48.8566))
     lon = float(trip.get("start_longitude", 2.3522))
     raw_date = trip.get("date")
@@ -42,7 +43,9 @@ async def run_context(
     return {
         "context": {
             "weather": weather.model_dump(mode="json"),
-            "is_rainy": weather.is_rainy,
+            # Rain reported by the user outlives a forecast that says otherwise.
+            "is_rainy": weather.is_rainy or bool(previous.get("forced_rain")),
+            "forced_rain": bool(previous.get("forced_rain")),
             "disruptions": disruptions.get("disruptions", []),
         },
         "errors": errors,

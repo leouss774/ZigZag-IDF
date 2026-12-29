@@ -20,10 +20,16 @@ def run_replanner(state: dict[str, Any]) -> dict[str, Any]:
     excluded = {str(x) for x in (state.get("excluded_poi_ids") or [])}
 
     trigger = str(live_event.get("type") or "").lower()
+    # A retry answers the validator: the live event was already applied, and applying
+    # a delay twice would shift the day again.
+    if int(state.get("retry_count", 0)) > 0:
+        excluded.update(str(x) for x in (state.get("rejected_poi_ids") or []))
+        trigger = "validation_retry"
     reason = f"Replan triggered by {trigger or 'validation_retry'}"
 
     if trigger == "rain":
         context["is_rainy"] = True
+        context["forced_rain"] = True
         reason = "Pluie détectée : bascule vers des activités intérieures (Plan B)"
     elif trigger == "closure" and live_event.get("poi_id"):
         excluded.add(str(live_event["poi_id"]))
@@ -42,6 +48,7 @@ def run_replanner(state: dict[str, Any]) -> dict[str, Any]:
     }
     opt_result = run_optimizer(updated_state)
     return {
+        "trip_config": state.get("trip_config") or {},
         "plan_steps": opt_result["plan_steps"],
         "context": context,
         "excluded_poi_ids": sorted(excluded),

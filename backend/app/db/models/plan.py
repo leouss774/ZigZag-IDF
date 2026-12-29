@@ -15,6 +15,11 @@ class PlanRecord(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    profile_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    scores_by_id: Mapped[dict[str, float]] = mapped_column(JSONB, default=dict, nullable=True)
+    travel_matrix_min: Mapped[list[list[int]]] = mapped_column(JSONB, default=list, nullable=True)
+    locked_ids: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=True)
+    excluded_poi_ids: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=True)
     trip_config: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
     pois: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, nullable=False)
     steps: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, nullable=False)

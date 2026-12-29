@@ -8,7 +8,8 @@ paths:
       tags:
       - plan
       summary: Generate Plan
-      description: Run the Planning subgraph and persist the resulting daily itinerary.
+      description: Plan a day through the main graph (supervisor, ranking, planning)
+        and save it.
       operationId: generate_plan_plan_generate_post
       requestBody:
         content:
@@ -187,7 +188,8 @@ paths:
       tags:
       - plan
       summary: Update Steps And Recalculate
-      description: Lock/exclude steps and deterministically recalculate the itinerary.
+      description: Lock/exclude steps and recalculate the itinerary through the live
+        path.
       operationId: update_steps_and_recalculate_plan__plan_id__steps_patch
       parameters:
       - name: plan_id
@@ -264,6 +266,168 @@ paths:
                 type: object
                 additionalProperties: true
                 title: Response Export Plan Json Plan  Plan Id  Export Json Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /profile/questionnaire:
+    get:
+      tags:
+      - profile
+      summary: Get Questionnaire
+      description: Questions to display; trait mappings stay server-side to avoid
+        steering answers.
+      operationId: get_questionnaire_profile_questionnaire_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionnaireView'
+  /profile:
+    post:
+      tags:
+      - profile
+      summary: Create Profile
+      description: Create a profile from questionnaire answers.
+      operationId: create_profile_profile_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionnaireSubmission'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /profile/{profile_id}:
+    get:
+      tags:
+      - profile
+      summary: Get Profile
+      operationId: get_profile_profile__profile_id__get
+      parameters:
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Profile Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /profile/{profile_id}/questionnaire:
+    put:
+      tags:
+      - profile
+      summary: Retake Questionnaire
+      description: Replace the questionnaire baseline; active swipe feedback is replayed
+        on it.
+      operationId: retake_questionnaire_profile__profile_id__questionnaire_put
+      parameters:
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Profile Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionnaireSubmission'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /cards/deck:
+    post:
+      tags:
+      - cards
+      summary: Build Deck
+      description: Discover, rank and compose the next cards, leaving out POIs already
+        swiped.
+      operationId: build_deck_cards_deck_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeckRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /cards/swipe:
+    post:
+      tags:
+      - cards
+      summary: Record Swipe
+      description: 'Apply a swipe once per ``event_id``; the latest explicit swipe
+        on a POI wins.
+
+
+        A concurrent change to the same profile returns 409; retrying with the same
+
+        ``event_id`` is then safe.'
+      operationId: record_swipe_cards_swipe_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwipeEvent'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
         '422':
           description: Validation Error
           content:
@@ -420,163 +584,6 @@ paths:
                 type: object
                 additionalProperties: true
                 title: Response Get Nearby Stops Transport Stops Nearby Get
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /profile/questionnaire:
-    get:
-      tags:
-      - profile
-      summary: Get Questionnaire
-      description: Questions to display; trait mappings stay server-side to avoid
-        steering answers.
-      operationId: get_questionnaire_profile_questionnaire_get
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/QuestionnaireView'
-  /profile:
-    post:
-      tags:
-      - profile
-      summary: Create Profile
-      description: Create a profile from questionnaire answers.
-      operationId: create_profile_profile_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/QuestionnaireSubmission'
-        required: true
-      responses:
-        '201':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProfileResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /profile/{profile_id}:
-    get:
-      tags:
-      - profile
-      summary: Get Profile
-      operationId: get_profile_profile__profile_id__get
-      parameters:
-      - name: profile_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Profile Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProfileResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /profile/{profile_id}/questionnaire:
-    put:
-      tags:
-      - profile
-      summary: Retake Questionnaire
-      description: Replace the questionnaire baseline; active swipe feedback is replayed
-        on it.
-      operationId: retake_questionnaire_profile__profile_id__questionnaire_put
-      parameters:
-      - name: profile_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Profile Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/QuestionnaireSubmission'
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProfileResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /cards/deck:
-    post:
-      tags:
-      - cards
-      summary: Build Deck
-      description: Discover, rank and compose the next cards, leaving out POIs already
-        swiped.
-      operationId: build_deck_cards_deck_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DeckRequest'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DeckResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /cards/swipe:
-    post:
-      tags:
-      - cards
-      summary: Record Swipe
-      description: Apply a swipe once per ``event_id``; the latest explicit swipe
-        on a POI wins.
-      operationId: record_swipe_cards_swipe_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SwipeEvent'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProfileResponse'
         '422':
           description: Validation Error
           content:
@@ -808,6 +815,12 @@ components:
           - type: string
           - type: 'null'
           title: User Id
+        profile_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Profile Id
         trip_config:
           additionalProperties: true
           type: object
@@ -846,6 +859,11 @@ components:
           - type: string
           - type: 'null'
           title: User Id
+        profile_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Profile Id
         steps:
           items:
             additionalProperties: true

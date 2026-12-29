@@ -7,22 +7,22 @@ from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from agents.graph.subgraphs.live import build_live_subgraph
-from agents.graph.subgraphs.planning import build_planning_subgraph
+from agents.graph.main_graph import build_main_graph
+from agents.graph.supervisor import Intent
 from agents.llm.client import LLMClient
 from agents.nodes.dining import run_dining
 from agents.nodes.narrator import run_narrator
-from agents.nodes.optimizer import run_optimizer
 from agents.nodes.poi_discovery import run_poi_discovery
 from agents.nodes.replanner import explain_replan
-from agents.nodes.validator import run_validator
 from agents.tools.places_client import PlacesClient
 from agents.tools.prim_client import PrimClient
 from agents.tools.weather_client import WeatherClient
+from backend.app.api.cards import MINOR_SIGHT_TAGS
+from backend.app.api.profile import StoreDep, get_record_or_404
 from backend.app.api.transport import get_prim_client
 from backend.app.core.cache import get_cache
 from backend.app.db.models.plan import PlanRecord
@@ -51,6 +51,8 @@ class PlanGenerateRequest(BaseModel):
     """Payload to generate an optimized daily itinerary."""
 
     user_id: str | None = None
+    # With a profile, places are ranked by affinity and disliked ones are left out.
+    profile_id: uuid.UUID | None = None
     trip_config: dict[str, Any] = Field(default_factory=dict)
     poi_ids: list[str] = Field(default_factory=list)
     pois: list[dict[str, Any]] = Field(default_factory=list)
@@ -90,6 +92,7 @@ class PlanResponse(BaseModel):
 
     plan_id: str
     user_id: str | None = None
+    profile_id: str | None = None
     steps: list[dict[str, Any]] = Field(default_factory=list)
     narrative: str = ""
     context: dict[str, Any] = Field(default_factory=dict)
@@ -103,6 +106,7 @@ def _record_to_response(record: PlanRecord, errors: list[str] | None = None) -> 
     return PlanResponse(
         plan_id=record.id,
         user_id=record.user_id,
+        profile_id=record.profile_id,
         steps=list(record.steps or []),
         narrative=record.narrative or "",
         context=dict(record.context or {}),
@@ -113,6 +117,34 @@ def _record_to_response(record: PlanRecord, errors: list[str] | None = None) -> 
     )
 
 
+async def _run_live(
+    record: PlanRecord, live_event: dict[str, Any], **clients: Any
+) -> dict[str, Any]:
+    """Adapt a saved plan through the main graph and copy the result onto the record."""
+    out = await build_main_graph(**clients).ainvoke(
+        {
+            "intent": Intent.LIVE.value,
+            "trip_config": record.trip_config,
+            "pois": record.pois,
+            "context": record.context,
+            "plan_steps": record.steps,
+            "scores_by_id": record.scores_by_id or {},
+            "travel_matrix_min": record.travel_matrix_min or [],
+            "locked_ids": record.locked_ids or [],
+            "excluded_poi_ids": record.excluded_poi_ids or [],
+            "live_event": live_event,
+        }
+    )
+    record.trip_config = out.get("trip_config", record.trip_config)
+    record.steps = out.get("plan_steps", [])
+    record.context = out.get("context", {})
+    record.travel_matrix_min = out.get("travel_matrix_min", [])
+    record.excluded_poi_ids = out.get("excluded_poi_ids", [])
+    record.is_valid = bool(out.get("is_valid", True))
+    record.validation_errors = list(out.get("validation_errors", []))
+    return out
+
+
 @router.post("/generate", response_model=PlanResponse)
 async def generate_plan(
     payload: PlanGenerateRequest,
@@ -121,8 +153,10 @@ async def generate_plan(
     weather_client: Annotated[WeatherClient, Depends(get_weather_client)],
     llm_client: Annotated[LLMClient, Depends(get_llm_client)],
     places_client: Annotated[PlacesClient, Depends(get_places_client)],
+    store: StoreDep,
 ) -> PlanResponse:
-    """Run the Planning subgraph and persist the resulting daily itinerary."""
+    """Plan a day through the main graph (supervisor, ranking, planning) and save it."""
+    profile = get_record_or_404(store, payload.profile_id) if payload.profile_id else None
     pois = list(payload.pois)
     if not pois and payload.poi_ids:
         cache = get_cache()
@@ -134,28 +168,44 @@ async def generate_plan(
         seed_state = {"trip_config": payload.trip_config, "pois": []}
         disc = run_poi_discovery(seed_state, places_client=places_client)
         din = run_dining({**seed_state, **disc}, places_client=places_client)
-        pois = din["pois"]
+        pois = [p for p in din["pois"] if MINOR_SIGHT_TAGS.isdisjoint(p.get("tags") or [])]
 
-    graph = build_planning_subgraph(
-        prim_client=prim_client,
-        weather_client=weather_client,
-        llm_client=llm_client,
-    )
-    out = await graph.ainvoke(
-        {
-            "trip_config": payload.trip_config,
-            "pois": pois,
-            "locked_ids": payload.locked_ids,
-            "scores_by_id": payload.scores_by_id,
+    state: dict[str, Any] = {
+        "intent": Intent.PLAN.value,
+        "trip_config": payload.trip_config,
+        "pois": pois,
+        "locked_ids": payload.locked_ids,
+        "scores_by_id": payload.scores_by_id,
+    }
+    if profile is not None:
+        disliked = {
+            poi_id
+            for poi_id, swipe in profile.active_swipe_feedback.items()
+            if swipe["direction"] == "negative" and poi_id not in payload.locked_ids
         }
+        state["pois"] = [poi for poi in pois if str(poi.get("id")) not in disliked]
+        state["profile"] = profile.profile.model_dump(mode="json")
+
+    graph = build_main_graph(
+        prim_client=prim_client, weather_client=weather_client, llm_client=llm_client
     )
+    try:
+        out = await graph.ainvoke(state)
+    except ValidationError as exc:  # ranking needs id, name and coordinates on each POI
+        raise HTTPException(422, f"Invalid POI data: {exc.error_count()} error(s)") from exc
 
     plan_id = str(uuid.uuid4())
     record = PlanRecord(
         id=plan_id,
         user_id=payload.user_id,
+        profile_id=str(payload.profile_id) if payload.profile_id else None,
         trip_config=payload.trip_config,
-        pois=pois,
+        # Saved in ranked order: the travel matrix is indexed on this list.
+        pois=out.get("pois", []),
+        scores_by_id=out.get("scores_by_id", {}),
+        travel_matrix_min=out.get("travel_matrix_min", []),
+        locked_ids=payload.locked_ids,
+        excluded_poi_ids=out.get("excluded_poi_ids", []),
         steps=out.get("plan_steps", []),
         context=out.get("context", {}),
         narrative=out.get("narrative", ""),
@@ -267,27 +317,16 @@ async def replan(
     if record is None:
         raise HTTPException(status_code=404, detail="Plan not found")
 
-    live_graph = build_live_subgraph(
+    out = await _run_live(
+        record,
+        payload.model_dump(exclude_none=True),
         prim_client=prim_client,
         weather_client=weather_client,
+        llm_client=llm_client,
     )
-    out = await live_graph.ainvoke(
-        {
-            "trip_config": record.trip_config,
-            "pois": record.pois,
-            "context": record.context,
-            "plan_steps": record.steps,
-            "live_event": payload.model_dump(exclude_none=True),
-        }
-    )
-
     reason = await explain_replan(out, llm_client=llm_client)
     narr_out = await run_narrator({**out, "trip_config": record.trip_config}, llm_client=llm_client)
 
-    record.steps = out.get("plan_steps", [])
-    record.context = out.get("context", {})
-    record.is_valid = bool(out.get("is_valid", True))
-    record.validation_errors = list(out.get("validation_errors", []))
     record.replan_reason = reason
     record.narrative = narr_out.get("narrative", record.narrative)
     db.commit()
@@ -300,31 +339,31 @@ async def update_steps_and_recalculate(
     plan_id: str,
     payload: StepsUpdateRequest,
     db: Annotated[Session, Depends(get_db)],
+    prim_client: Annotated[PrimClient, Depends(get_prim_client)],
+    weather_client: Annotated[WeatherClient, Depends(get_weather_client)],
     llm_client: Annotated[LLMClient, Depends(get_llm_client)],
 ) -> PlanResponse:
-    """Lock/exclude steps and deterministically recalculate the itinerary."""
+    """Lock/exclude steps and recalculate the itinerary through the live path."""
     record = db.get(PlanRecord, plan_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Plan not found")
 
-    state: dict[str, Any] = {
-        "trip_config": record.trip_config,
-        "pois": record.pois,
-        "context": record.context,
-        "locked_ids": payload.locked_ids,
-        "excluded_poi_ids": payload.excluded_poi_ids,
-    }
-    opt = run_optimizer(state)
-    val = run_validator({**state, **opt})
-    narr = await run_narrator({**state, **opt, **val}, llm_client=llm_client)
-
-    record.steps = opt["plan_steps"]
-    record.is_valid = bool(val["is_valid"])
-    record.validation_errors = list(val["validation_errors"])
+    record.locked_ids = payload.locked_ids
+    record.excluded_poi_ids = payload.excluded_poi_ids
+    out = await _run_live(
+        record,
+        {"type": "edit"},
+        prim_client=prim_client,
+        weather_client=weather_client,
+        llm_client=llm_client,
+    )
+    narr = await run_narrator(
+        {**out, "trip_config": record.trip_config}, llm_client=llm_client
+    )
     record.narrative = narr.get("narrative", record.narrative)
     db.commit()
     db.refresh(record)
-    return _record_to_response(record)
+    return _record_to_response(record, errors=list(out.get("errors", [])))
 
 
 @router.get("/{plan_id}/export.ics")

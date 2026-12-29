@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -70,12 +71,14 @@ def solve_daily_toptw(
     horizon = day_end_min - day_start_min
     routing.AddDimension(
         transit_cb_idx,
-        120,  # allow waiting up to 2h for opening windows
+        horizon,  # waiting for a place to open is allowed
         horizon,
         False,
         "Time",
     )
     time_dim = routing.GetDimensionOrDie("Time")
+    # Waiting is allowed but costs as much as travelling, so the day has no needless gaps.
+    time_dim.SetSlackCostCoefficientForAllVehicles(1)
     time_dim.CumulVar(routing.Start(0)).SetRange(0, 0)
     time_dim.CumulVar(routing.End(0)).SetRange(0, horizon)
 
@@ -101,31 +104,27 @@ def solve_daily_toptw(
         poi_id = str(poi.get("id"))
         duration = int(poi.get("typical_duration_min", 60))
 
-        if node not in eligible_set:
-            routing.AddDisjunction([index], 0)
-            time_dim.CumulVar(index).SetRange(0, 0)
-            continue
-
-        # Enforce opening window if parsed; otherwise allow full day
-        latest_start = max(0, horizon - duration)
-        if not check_opening_hours(
-            poi,
-            weekday_idx=weekday_idx,
-            start_min=day_start_min,
-            end_min=day_start_min + duration,
-        ):
-            # Try afternoon window if morning was closed
+        # Every minute, relative to day start, at which the visit fits the opening hours.
+        starts = [
+            minute
+            for minute in range(horizon - duration + 1)
             if check_opening_hours(
                 poi,
                 weekday_idx=weekday_idx,
-                start_min=14 * 60,
-                end_min=14 * 60 + duration,
-            ):
-                time_dim.CumulVar(index).SetRange(max(0, 14 * 60 - day_start_min), latest_start)
-            else:
-                time_dim.CumulVar(index).SetRange(0, latest_start)
-        else:
-            time_dim.CumulVar(index).SetRange(0, latest_start)
+                start_min=day_start_min + minute,
+                end_min=day_start_min + minute + duration,
+            )
+        ]
+        if node not in eligible_set or not starts:
+            routing.AddDisjunction([index], 0)
+            routing.ActiveVar(index).SetValue(0)
+            continue
+
+        window = time_dim.CumulVar(index)
+        window.SetRange(starts[0], starts[-1])
+        for previous, following in itertools.pairwise(starts):
+            if following - previous > 1:
+                window.RemoveInterval(previous + 1, following - 1)
 
         if poi_id in locked_set:
             # High penalty makes dropping a locked POI infeasible unless impossible

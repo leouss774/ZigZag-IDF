@@ -93,3 +93,23 @@ def test_validate_catches_budget_and_missing_locked() -> None:
     )
     assert any("Budget exceeded" in e for e in errors)
     assert any("Locked POI missing" in e for e in errors)
+
+
+def test_visits_are_scheduled_inside_split_opening_hours() -> None:
+    poi = {
+        "id": "late",
+        "name": "Ouvre tard",
+        "typical_duration_min": 60,
+        "opening_hours": {"parsed": True, "mon": [["11:30", "14:00"], ["19:00", "23:00"]]},
+    }
+    closed = {**poi, "id": "closed", "opening_hours": {"parsed": True, "mon": []}}
+
+    steps = solve_daily_toptw(
+        candidates=[poi, closed],
+        travel_matrix_min=[[0, 5, 5], [5, 0, 5], [5, 5, 0]],
+        weekday_idx=0,
+        time_limit_seconds=1,
+    )
+
+    assert [s["poi_id"] for s in steps] == ["late"]
+    assert 11 * 60 + 30 <= steps[0]["start_min"] <= 13 * 60 or steps[0]["start_min"] >= 19 * 60
