@@ -50,6 +50,8 @@ class EventItem(BaseModel):
     postal_code: str | None = None
     date_start: str | None = None
     date_end: str | None = None
+    # Sessions as "start_end" ISO pairs separated by ";" (Paris only).
+    occurrences: str | None = None
     price_type: str | None = None
     pmr: bool | None = None
     url: str | None = None
@@ -90,6 +92,7 @@ def _parse_paris_event(record: dict[str, Any]) -> EventItem | None:
         postal_code=record.get("address_zipcode"),
         date_start=record.get("date_start"),
         date_end=record.get("date_end"),
+        occurrences=record.get("occurrences"),
         price_type=record.get("price_type"),
         pmr=pmr,
         url=record.get("url"),
@@ -220,12 +223,15 @@ class PlacesClient:
         limit: int = 20,
         free_only: bool = False,
         pmr_only: bool = False,
+        target_date: str | None = None,
     ) -> dict[str, Any]:
         """Fetch live cultural events from Que Faire à Paris with Redis cache & fallback."""
         cache_key = build_cache_key(
             "events",
             "paris",
-            hash_params({"limit": limit, "free": free_only, "pmr": pmr_only}),
+            hash_params(
+                {"limit": limit, "free": free_only, "pmr": pmr_only, "date": target_date}
+            ),
         )
         if self.cache is not None:
             cached = self.cache.get_with_stale(cache_key)
@@ -237,6 +243,10 @@ class PlacesClient:
             where_clauses.append('price_type = "gratuit"')
         if pmr_only:
             where_clauses.append("pmr = 1")
+        if target_date:
+            where_clauses.append(
+                f'date_start <= "{target_date}T23:59:59Z" AND date_end >= "{target_date}T00:00:00Z"'
+            )
 
         params: dict[str, Any] = {"limit": limit}
         if where_clauses:

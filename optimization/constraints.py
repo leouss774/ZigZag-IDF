@@ -8,6 +8,16 @@ from typing import Any
 from data.enrichment.opening_hours import is_open_during_window
 
 MEAL_CATEGORIES: frozenset[str] = frozenset({"restaurant", "cafe_bakery"})
+# Minutes after midnight at which a meal may start; one meal per slot.
+MEAL_SLOTS: dict[str, tuple[int, int]] = {
+    "lunch": (11 * 60 + 30, 14 * 60),
+    "dinner": (18 * 60 + 30, 21 * 60),
+}
+
+
+def meal_slot(start_min: int) -> str | None:
+    """Name of the meal slot a start time falls in, or ``None`` outside meal times."""
+    return next((name for name, (low, high) in MEAL_SLOTS.items() if low <= start_min <= high), None)
 
 
 def check_dietary_and_pmr(
@@ -62,6 +72,7 @@ def validate_itinerary_steps(
     total_walk = 0
     prev_end = -1
     seen_ids: set[str] = set()
+    used_slots: set[str] = set()
 
     for step in steps:
         poi_id = str(step.get("poi_id") or "")
@@ -82,6 +93,15 @@ def validate_itinerary_steps(
         if poi is None:
             errors.append(f"Unknown POI in plan: {poi_id}")
             continue
+
+        if poi.get("category") in MEAL_CATEGORIES:
+            slot = meal_slot(start_min)
+            if slot is None:
+                errors.append(f"{poi.get('name', poi_id)} is a meal outside meal times")
+            elif slot in used_slots:
+                errors.append(f"Second {slot} planned: {poi.get('name', poi_id)}")
+            else:
+                used_slots.add(slot)
 
         errors.extend(
             check_dietary_and_pmr(

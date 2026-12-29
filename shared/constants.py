@@ -21,3 +21,6 @@ class Archetype(str, Enum):
 TRAITS: tuple[str, ...] = tuple(trait.value for trait in Trait)
 ARCHETYPES: tuple[str, ...] = tuple(archetype.value for archetype in Archetype)
 TIME_SLOTS: tuple[str, ...] = ("morning", "lunch", "afternoon", "evening")
+
+# Street furniture rather than outings: statues, plaques and memorials from OpenStreetMap.
+MINOR_SIGHT_TAGS = frozenset({"tourism=artwork", "historic=memorial"})

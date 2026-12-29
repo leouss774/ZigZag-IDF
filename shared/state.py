@@ -15,6 +15,8 @@ class TripState(TypedDict, total=False):
     profile_updates: dict[str, dict[str, float]]
     trip_config: dict[str, Any]
     pois: list[dict[str, Any]]
+    vetoed: list[dict[str, Any]]
+    locked_ids: list[str]
     affinity_by_id: dict[str, float | None]
     scores_by_id: dict[str, float]
     cards: list[dict[str, Any]]

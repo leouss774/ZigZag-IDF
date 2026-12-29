@@ -12,7 +12,7 @@ class Intent(str, Enum):
 
 
 # Main-graph nodes the supervisor can route to.
-ROUTE_TARGETS: tuple[str, ...] = ("onboarding", "discovery_swipe", "ranking", "planning", "live")
+ROUTE_TARGETS: tuple[str, ...] = ("onboarding", "discovery_swipe", "trip_intake", "live")
 
 
 def route_request(state: dict[str, Any]) -> str:
@@ -31,6 +31,4 @@ def route_request(state: dict[str, Any]) -> str:
         return "discovery_swipe"
     if intent is Intent.LIVE:
         return "live"
-    # Plan: rank by the profile first when there is one, so the optimizer keeps the
-    # user's preferred POIs; otherwise keep the caller's scores.
-    return "ranking" if state.get("profile") else "planning"
+    return "trip_intake"

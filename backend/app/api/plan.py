@@ -14,14 +14,11 @@ from sqlalchemy.orm import Session
 from agents.graph.main_graph import build_main_graph
 from agents.graph.supervisor import Intent
 from agents.llm.client import LLMClient
-from agents.nodes.dining import run_dining
 from agents.nodes.narrator import run_narrator
-from agents.nodes.poi_discovery import run_poi_discovery
 from agents.nodes.replanner import explain_replan
 from agents.tools.places_client import PlacesClient
 from agents.tools.prim_client import PrimClient
 from agents.tools.weather_client import WeatherClient
-from backend.app.api.cards import MINOR_SIGHT_TAGS
 from backend.app.api.profile import StoreDep, get_record_or_404
 from backend.app.api.transport import get_prim_client
 from backend.app.core.cache import get_cache
@@ -63,9 +60,11 @@ class PlanGenerateRequest(BaseModel):
 class ReplanRequest(BaseModel):
     """Live disruption trigger to adapt an existing itinerary."""
 
-    type: Literal["rain", "closure", "delay"]
+    type: Literal["rain", "closure", "delay", "disruption"]
     poi_id: str | None = None
     delay_minutes: int = 30
+    # Factor on non-walking travel times during a transport disruption.
+    slowdown: float = Field(1.5, ge=1.0, le=5.0)
 
 
 class StepsUpdateRequest(BaseModel):
@@ -100,6 +99,8 @@ class PlanResponse(BaseModel):
     validation_errors: list[str] = Field(default_factory=list)
     replan_reason: str | None = None
     errors: list[str] = Field(default_factory=list)
+    # Places the Constraint Guardian refused, with reasons (generation only).
+    vetoed: list[dict[str, Any]] = Field(default_factory=list)
 
 
 def _record_to_response(record: PlanRecord, errors: list[str] | None = None) -> PlanResponse:
@@ -164,11 +165,6 @@ async def generate_plan(
             found = get_poi_by_id(db, pid, cache=cache)
             if found is not None:
                 pois.append(found)
-    if not pois:
-        seed_state = {"trip_config": payload.trip_config, "pois": []}
-        disc = run_poi_discovery(seed_state, places_client=places_client)
-        din = run_dining({**seed_state, **disc}, places_client=places_client)
-        pois = [p for p in din["pois"] if MINOR_SIGHT_TAGS.isdisjoint(p.get("tags") or [])]
 
     state: dict[str, Any] = {
         "intent": Intent.PLAN.value,
@@ -178,28 +174,26 @@ async def generate_plan(
         "scores_by_id": payload.scores_by_id,
     }
     if profile is not None:
-        disliked = {
-            poi_id
-            for poi_id, swipe in profile.active_swipe_feedback.items()
-            if swipe["direction"] == "negative" and poi_id not in payload.locked_ids
-        }
-        state["pois"] = [poi for poi in pois if str(poi.get("id")) not in disliked]
         state["profile"] = profile.profile.model_dump(mode="json")
+        state["active_swipe_feedback"] = profile.active_swipe_feedback
 
     graph = build_main_graph(
-        prim_client=prim_client, weather_client=weather_client, llm_client=llm_client
+        prim_client=prim_client,
+        weather_client=weather_client,
+        llm_client=llm_client,
+        places_client=places_client,
     )
     try:
         out = await graph.ainvoke(state)
-    except ValidationError as exc:  # ranking needs id, name and coordinates on each POI
-        raise HTTPException(422, f"Invalid POI data: {exc.error_count()} error(s)") from exc
+    except ValidationError as exc:  # raised by trip intake and ranking
+        raise HTTPException(422, f"Invalid trip or POI data: {exc.errors()[0]['msg']}") from exc
 
     plan_id = str(uuid.uuid4())
     record = PlanRecord(
         id=plan_id,
         user_id=payload.user_id,
         profile_id=str(payload.profile_id) if payload.profile_id else None,
-        trip_config=payload.trip_config,
+        trip_config=out.get("trip_config", payload.trip_config),
         # Saved in ranked order: the travel matrix is indexed on this list.
         pois=out.get("pois", []),
         scores_by_id=out.get("scores_by_id", {}),
@@ -215,7 +209,9 @@ async def generate_plan(
     db.add(record)
     db.commit()
     db.refresh(record)
-    return _record_to_response(record, errors=list(out.get("errors", [])))
+    response = _record_to_response(record, errors=list(out.get("errors", [])))
+    response.vetoed = out.get("vetoed", [])
+    return response
 
 
 @router.post("/now")

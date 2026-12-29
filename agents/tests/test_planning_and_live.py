@@ -91,15 +91,35 @@ async def test_events_node_fetches_paris_and_idf_events() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         if "que-faire-a-paris" in str(request.url):
-            return httpx.Response(200, json={"results": [{"id": "1", "title": "Expo Paris"}]})
-        return httpx.Response(200, json={"results": [{"uid": "2", "title_fr": "Expo Versailles"}]})
+            paris = {
+                "id": "1",
+                "title": "Expo Paris",
+                "lat_lon": {"lat": 48.86, "lon": 2.35},
+                "date_start": "2026-12-01",
+                "date_end": "2026-12-31",
+            }
+            return httpx.Response(200, json={"results": [paris]})
+        versailles = {
+            "uid": "2",
+            "title_fr": "Expo Versailles",
+            "location_coordinates": {"lat": 48.80, "lon": 2.12},
+            "firstdate_begin": "2026-12-14",
+            "lastdate_end": "2026-12-14",
+        }
+        return httpx.Response(200, json={"results": [versailles]})
 
     places = PlacesClient(
         session_factory=dummy_session,  # type: ignore[arg-type]
         transport=httpx.MockTransport(handler),
     )
     res = await run_events(
-        {"trip_config": {"departments": ["75", "78"], "date": "2026-12-14"}},
+        {
+            "trip_config": {
+                "departments": ["75", "78"],
+                "date": "2026-12-14",
+                "search_radius_m": 30_000,
+            }
+        },
         places_client=places,
     )
     assert len(res["events"]) == 2

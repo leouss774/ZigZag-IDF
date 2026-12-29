@@ -9,8 +9,7 @@ from agents.graph.supervisor import route_request
         ({"intent": "onboarding"}, "onboarding"),
         ({"intent": "discover"}, "discovery_swipe"),
         ({"intent": "live"}, "live"),
-        ({"intent": "plan", "profile": {"profile_id": "x"}}, "ranking"),
-        ({"intent": "plan"}, "planning"),
+        ({"intent": "plan"}, "trip_intake"),
     ],
 )
 def test_routes_each_intent(state: dict, target: str) -> None:

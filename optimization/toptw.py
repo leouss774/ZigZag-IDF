@@ -8,7 +8,13 @@ from typing import Any
 
 from ortools.constraint_solver import pywrapcp, routing_enums_pb2
 
-from optimization.constraints import check_dietary_and_pmr, check_opening_hours
+from optimization.constraints import (
+    MEAL_CATEGORIES,
+    MEAL_SLOTS,
+    check_dietary_and_pmr,
+    check_opening_hours,
+    meal_slot,
+)
 
 
 def _minutes_to_hhmm(minutes: int) -> str:
@@ -115,6 +121,8 @@ def solve_daily_toptw(
                 end_min=day_start_min + minute + duration,
             )
         ]
+        if poi.get("category") in MEAL_CATEGORIES:
+            starts = [m for m in starts if meal_slot(day_start_min + m) is not None]
         if node not in eligible_set or not starts:
             routing.AddDisjunction([index], 0)
             routing.ActiveVar(index).SetValue(0)
@@ -133,6 +141,29 @@ def solve_daily_toptw(
             raw_score = (scores_by_id or {}).get(poi_id, 1.0)
             penalty = max(100, round(raw_score * 1000))
             routing.AddDisjunction([index], penalty)
+
+    # At most one meal per slot.
+    solver = routing.solver()
+    meals = [
+        manager.NodeToIndex(node)
+        for node in range(1, n_nodes)
+        if candidates[node - 1].get("category") in MEAL_CATEGORIES
+    ]
+    for low, high in MEAL_SLOTS.values():
+        in_slot = [
+            solver.IsBetweenVar(time_dim.CumulVar(i), low - day_start_min, high - day_start_min)
+            for i in meals
+        ]
+        if len(meals) > 1:
+            solver.Add(
+                solver.Sum(
+                    [
+                        solver.IsEqualCstVar(routing.ActiveVar(i) + flag, 2)
+                        for i, flag in zip(meals, in_slot, strict=True)
+                    ]
+                )
+                <= 1
+            )
 
     search_params = pywrapcp.DefaultRoutingSearchParameters()
     search_params.first_solution_strategy = (

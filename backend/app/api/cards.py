@@ -17,6 +17,7 @@ from backend.app.api.profile import (
     save_or_409,
 )
 from personalization.learning import DEFAULT_BASE_STEP
+from shared.constants import MINOR_SIGHT_TAGS
 from shared.schemas.card import Card
 from shared.schemas.profile import Profile
 from shared.schemas.swipe import SwipeAction, SwipeEvent
@@ -29,8 +30,6 @@ PoiDiscovery = Callable[[dict[str, Any]], list[dict[str, Any]]]
 
 # Wide enough that the deck does not run dry once the nearest places are swiped.
 DECK_CANDIDATES = 600
-# Street furniture rather than outings: statues, plaques and memorials from OpenStreetMap.
-MINOR_SIGHT_TAGS = frozenset({"tourism=artwork", "historic=memorial"})
 
 
 def get_poi_discovery() -> PoiDiscovery:

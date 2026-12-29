@@ -10,6 +10,9 @@ from agents.llm.client import LLMClient
 from agents.nodes.optimizer import run_optimizer
 from backend.app.core.cache import get_cache
 
+# A leg this short is walked (see the transport matrix).
+MAX_WALK_LEG_MIN = 15
+
 REPLANNER_PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "replanner.md"
 
 
@@ -31,6 +34,15 @@ def run_replanner(state: dict[str, Any]) -> dict[str, Any]:
         context["is_rainy"] = True
         context["forced_rain"] = True
         reason = "Pluie détectée : bascule vers des activités intérieures (Plan B)"
+    elif trigger == "disruption" and state.get("travel_matrix_min"):
+        factor = float(live_event.get("slowdown", 1.5))
+        # Walking legs do not depend on the network.
+        matrix = [
+            [round(leg * factor) if leg > MAX_WALK_LEG_MIN else leg for leg in row]
+            for row in state["travel_matrix_min"]
+        ]
+        state = {**state, "travel_matrix_min": matrix}
+        reason = f"Perturbation des transports : trajets x{factor:g}"
     elif trigger == "closure" and live_event.get("poi_id"):
         excluded.add(str(live_event["poi_id"]))
         reason = f"Fermeture imprévue de {live_event['poi_id']} : remplacement"
@@ -49,6 +61,7 @@ def run_replanner(state: dict[str, Any]) -> dict[str, Any]:
     opt_result = run_optimizer(updated_state)
     return {
         "trip_config": state.get("trip_config") or {},
+        "travel_matrix_min": state.get("travel_matrix_min") or [],
         "plan_steps": opt_result["plan_steps"],
         "context": context,
         "excluded_poi_ids": sorted(excluded),

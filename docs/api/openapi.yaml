@@ -897,6 +897,12 @@ components:
             type: string
           type: array
           title: Errors
+        vetoed:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Vetoed
       type: object
       required:
       - plan_id
@@ -1009,6 +1015,7 @@ components:
           - rain
           - closure
           - delay
+          - disruption
           title: Type
         poi_id:
           anyOf:
@@ -1019,6 +1026,12 @@ components:
           type: integer
           title: Delay Minutes
           default: 30
+        slowdown:
+          type: number
+          maximum: 5.0
+          minimum: 1.0
+          title: Slowdown
+          default: 1.5
       type: object
       required:
       - type
