@@ -6,6 +6,18 @@ from datetime import date
 from typing import Any
 
 from optimization.constraints import validate_itinerary_steps
+from shared.messaging import (
+    PLANNER,
+    REPLANNER,
+    VALIDATOR,
+    Performative,
+    inbox,
+    message,
+    posted,
+)
+
+# Attempts after which the Validator stops asking for a repair (planning.py).
+MAX_PLANNING_RETRIES = 2
 
 
 def run_validator(state: dict[str, Any]) -> dict[str, Any]:
@@ -38,7 +50,32 @@ def run_validator(state: dict[str, Any]) -> dict[str, Any]:
     rejected = (
         _rejected_poi_ids(state, steps, pois_by_id, hard, weekday_idx) if errors else []
     )
+    proposals = inbox(state, VALIDATOR, Performative.PROPOSE)
+    proposal = proposals[-1] if proposals else None
+    proposer = proposal["sender"] if proposal else PLANNER
+    answers = [
+        message(
+            state,
+            Performative.REJECT_PROPOSAL if errors else Performative.ACCEPT_PROPOSAL,
+            VALIDATOR,
+            proposer,
+            {"errors": errors} if errors else {},
+            reply_to=proposal,
+        )
+    ]
+    # The conversation is bounded: no more requests once the attempts are used up.
+    if errors and retry_count + 1 < MAX_PLANNING_RETRIES:
+        answers.append(
+            message(
+                state,
+                Performative.REQUEST,
+                VALIDATOR,
+                REPLANNER,
+                {"action": "repair", "rejected_poi_ids": rejected},
+            )
+        )
     return {
+        "messages": posted(state, *answers),
         "rejected_poi_ids": rejected,
         "validation_errors": errors,
         "is_valid": len(errors) == 0,

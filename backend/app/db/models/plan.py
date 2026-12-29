@@ -20,6 +20,7 @@ class PlanRecord(Base):
     travel_matrix_min: Mapped[list[list[int]]] = mapped_column(JSONB, default=list, nullable=True)
     locked_ids: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=True)
     excluded_poi_ids: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=True)
+    messages: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, nullable=True)
     trip_config: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
     pois: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, nullable=False)
     steps: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, nullable=False)

@@ -54,7 +54,7 @@ The system is **hybrid**: rules that must never be broken (Guardian, Validator) 
 
 - **Agents:** the six above.
 - **Environment:** traveller, places, opening hours, transport, weather, events.
-- **Interactions:** today, a shared state (a blackboard). The Validator's rejected places are the one direct feedback between two agents.
+- **Interactions:** a shared state (blackboard) for data, and messages between agents for decisions. See [communication.md](communication.md).
 - **Organisation:** centralised. A LangGraph graph fixes the order.
 
 Plan path: Supervisor → Intake → Search → Guardian → Recommender → Transport → Context → Planner → Validator (→ Replanner → Validator) → Narrator.
@@ -62,7 +62,7 @@ Plan path: Supervisor → Intake → Search → Guardian → Recommender → Tra
 ## Limits to state honestly
 
 - Control is centralised and sequential, so two of the four multi-agent properties of chapter 1 (no global control, asynchronous computation) are not met.
-- Agents do not yet exchange messages or refuse requests.
+- Messages travel inside one process; the graph still decides who runs next.
 - The search tools already filter diet and access, so on the search path the Guardian is a second line of defence and rarely has something to veto.
 - Events without published sessions are assumed open all day.
 - Transport disruptions from PRIM are reported but not mapped to legs; a disruption in a scenario slows every leg longer than 15 minutes.

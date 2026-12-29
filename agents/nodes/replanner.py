@@ -9,6 +9,15 @@ from typing import Any
 from agents.llm.client import LLMClient
 from agents.nodes.optimizer import run_optimizer
 from backend.app.core.cache import get_cache
+from shared.messaging import (
+    REPLANNER,
+    TRAVELLER,
+    VALIDATOR,
+    Performative,
+    inbox,
+    message,
+    posted,
+)
 
 # A leg this short is walked (see the transport matrix).
 MAX_WALK_LEG_MIN = 15
@@ -17,25 +26,78 @@ REPLANNER_PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "repla
 
 
 def run_replanner(state: dict[str, Any]) -> dict[str, Any]:
-    """Adapt the itinerary when an unexpected event (rain, closure, delay) occurs."""
-    live_event = state.get("live_event") or {}
+    """Answer a repair request from the Validator, or an event from the traveller.
+
+    The Replanner is free to refuse: it says why and leaves the plan as it is.
+    """
+    requests = inbox(state, REPLANNER, Performative.REQUEST)
+    request = requests[-1] if requests else None
+    repair = request is not None and request["sender"] == VALIDATOR
+    if repair:
+        return _repair(state, request)
+    return _adapt(state, request)
+
+
+def _answer(
+    state: dict[str, Any],
+    request: dict[str, Any] | None,
+    performative: Performative,
+    content: dict[str, Any],
+) -> dict[str, Any]:
+    receiver = request["sender"] if request else TRAVELLER
+    return message(state, performative, REPLANNER, receiver, content, reply_to=request)
+
+
+def _repair(state: dict[str, Any], request: dict[str, Any]) -> dict[str, Any]:
+    locked = {str(x) for x in (state.get("locked_ids") or [])}
+    excluded = {str(x) for x in (state.get("excluded_poi_ids") or [])}
+    asked = {str(x) for x in request["content"].get("rejected_poi_ids") or []}
+    droppable = asked - locked - excluded
+    if not droppable:
+        why = "no place can be dropped without breaking a lock"
+        return {
+            "messages": posted(
+                state, _answer(state, request, Performative.REFUSE, {"reason": why})
+            ),
+            "replan_reason": f"Réparation refusée : {why}",
+        }
+    agree = _answer(state, request, Performative.AGREE, {"drop": sorted(droppable)})
+    return _rebuild(
+        state,
+        excluded | droppable,
+        dict(state.get("context") or {}),
+        "Replan triggered by validation_retry",
+        agree,
+    )
+
+
+def _adapt(state: dict[str, Any], request: dict[str, Any] | None) -> dict[str, Any]:
+    # The request carries the event; direct callers may only set ``live_event``.
+    event = (request["content"] if request else state.get("live_event")) or {}
+    trigger = str(event.get("type") or "").lower()
     context = dict(state.get("context") or {})
     excluded = {str(x) for x in (state.get("excluded_poi_ids") or [])}
-
-    trigger = str(live_event.get("type") or "").lower()
-    # A retry answers the validator: the live event was already applied, and applying
-    # a delay twice would shift the day again.
-    if int(state.get("retry_count", 0)) > 0:
-        excluded.update(str(x) for x in (state.get("rejected_poi_ids") or []))
-        trigger = "validation_retry"
-    reason = f"Replan triggered by {trigger or 'validation_retry'}"
+    known = {str(p.get("id")) for p in state.get("pois") or []}
 
     if trigger == "rain":
         context["is_rainy"] = True
         context["forced_rain"] = True
         reason = "Pluie détectée : bascule vers des activités intérieures (Plan B)"
-    elif trigger == "disruption" and state.get("travel_matrix_min"):
-        factor = float(live_event.get("slowdown", 1.5))
+    elif trigger == "closure":
+        if str(event.get("poi_id")) not in known:
+            return _decline(state, request, Performative.REFUSE, "this place is not in the plan")
+        excluded.add(str(event["poi_id"]))
+        reason = f"Fermeture imprévue de {event['poi_id']} : remplacement"
+    elif trigger == "delay":
+        delay_min = int(event.get("delay_minutes", 30))
+        trip = dict(state.get("trip_config") or {})
+        trip["day_start_min"] = int(trip.get("day_start_min", 9 * 60)) + delay_min
+        state = {**state, "trip_config": trip}
+        reason = f"Retard de {delay_min} min : réajustement de l'itinéraire"
+    elif trigger == "disruption":
+        if not state.get("travel_matrix_min"):
+            return _decline(state, request, Performative.REFUSE, "no travel times to adjust")
+        factor = float(event.get("slowdown", 1.5))
         # Walking legs do not depend on the network.
         matrix = [
             [round(leg * factor) if leg > MAX_WALK_LEG_MIN else leg for leg in row]
@@ -43,22 +105,44 @@ def run_replanner(state: dict[str, Any]) -> dict[str, Any]:
         ]
         state = {**state, "travel_matrix_min": matrix}
         reason = f"Perturbation des transports : trajets x{factor:g}"
-    elif trigger == "closure" and live_event.get("poi_id"):
-        excluded.add(str(live_event["poi_id"]))
-        reason = f"Fermeture imprévue de {live_event['poi_id']} : remplacement"
-    elif trigger == "delay":
-        delay_min = int(live_event.get("delay_minutes", 30))
-        trip = dict(state.get("trip_config") or {})
-        trip["day_start_min"] = int(trip.get("day_start_min", 9 * 60)) + delay_min
-        state = {**state, "trip_config": trip}
-        reason = f"Retard de {delay_min} min : réajustement de l'itinéraire"
+    elif trigger == "edit":
+        reason = "Modification demandée par le voyageur"
+    else:
+        return _decline(state, request, Performative.NOT_UNDERSTOOD, f"unknown event {trigger!r}")
 
-    updated_state = {
-        **state,
-        "context": context,
-        "excluded_poi_ids": sorted(excluded),
+    agree = _answer(state, request, Performative.AGREE, {"event": trigger})
+    return _rebuild(state, excluded, context, reason, agree)
+
+
+def _decline(
+    state: dict[str, Any],
+    request: dict[str, Any] | None,
+    performative: Performative,
+    why: str,
+) -> dict[str, Any]:
+    return {
+        "messages": posted(state, _answer(state, request, performative, {"reason": why})),
+        "replan_reason": f"Demande refusée : {why}",
     }
-    opt_result = run_optimizer(updated_state)
+
+
+def _rebuild(
+    state: dict[str, Any],
+    excluded: set[str],
+    context: dict[str, Any],
+    reason: str,
+    agree: dict[str, Any],
+) -> dict[str, Any]:
+    opt_result = run_optimizer(
+        {**state, "context": context, "excluded_poi_ids": sorted(excluded)}
+    )
+    proposal = message(
+        state,
+        Performative.PROPOSE,
+        REPLANNER,
+        VALIDATOR,
+        {"steps": [s["poi_id"] for s in opt_result["plan_steps"]]},
+    )
     return {
         "trip_config": state.get("trip_config") or {},
         "travel_matrix_min": state.get("travel_matrix_min") or [],
@@ -66,6 +150,7 @@ def run_replanner(state: dict[str, Any]) -> dict[str, Any]:
         "context": context,
         "excluded_poi_ids": sorted(excluded),
         "replan_reason": reason,
+        "messages": posted(state, agree, proposal),
     }
 
 

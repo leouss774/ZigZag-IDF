@@ -9,7 +9,7 @@ from agents.graph.subgraphs.onboarding import build_onboarding_subgraph
 from agents.graph.subgraphs.planning import PlanningState
 from agents.graph.supervisor import ROUTE_TARGETS, route_request
 from agents.nodes.constraint_guardian import constraint_guardian_node
-from agents.nodes.ranking import ranking_node
+from agents.nodes.recommender import recommender_node
 from agents.nodes.trip_intake import trip_intake_node
 from personalization.learning import DEFAULT_BASE_STEP
 from shared.state import TripState
@@ -58,7 +58,7 @@ def build_main_graph(
         build_discovery_swipe_subgraph(base_step=base_step, poi_discovery=poi_discovery),
     )
     # Personalizes the itinerary: the optimizer keeps higher-ranked POIs first.
-    graph.add_node("ranking", ranking_node)
+    graph.add_node("ranking", recommender_node)
     graph.add_node("trip_intake", trip_intake_node)
     graph.add_node("constraint_guardian", constraint_guardian_node)
     graph.add_node("planning", planning_graph)

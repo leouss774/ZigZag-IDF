@@ -101,3 +101,19 @@ def test_validator_feedback_changes_the_next_attempt() -> None:
     assert [s["poi_id"] for s in retried["plan_steps"]] == ["seed:louvre"]
     # The delay was applied by the first attempt, not again on the retry.
     assert "day_start_min" not in retried["trip_config"]
+
+
+def test_plan_keeps_a_readable_message_log(api_client: TestClient) -> None:  # noqa: F811
+    planned = _generate(api_client, locked_ids=["seed:louvre"])
+    url = f"/plan/{planned['plan_id']}"
+    api_client.post(f"{url}/replan", json={"type": "closure", "poi_id": "seed:unknown"})
+    api_client.post(f"{url}/replan", json={"type": "closure", "poi_id": "seed:bistrot"})
+
+    log = api_client.get(f"{url}/messages", params={"format": "text"}).text
+
+    assert "traveller -> guardian: REQUEST" in log
+    assert "guardian -> traveller: AGREE" in log
+    assert "planner -> validator: PROPOSE" in log
+    assert "validator -> planner: ACCEPT-PROPOSAL" in log
+    assert "replanner -> traveller: REFUSE" in log
+    assert "replanner -> traveller: INFORM done=True" in log

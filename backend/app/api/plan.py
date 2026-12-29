@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -25,6 +26,14 @@ from backend.app.core.cache import get_cache
 from backend.app.db.models.plan import PlanRecord
 from backend.app.db.repositories.poi_repo import get_poi_by_id, search_pois
 from backend.app.db.session import SessionLocal, get_db
+from shared.messaging import (
+    GUARDIAN,
+    REPLANNER,
+    TRAVELLER,
+    Performative,
+    format_log,
+    message,
+)
 
 router = APIRouter(prefix="/plan", tags=["plan"])
 
@@ -122,6 +131,8 @@ async def _run_live(
     record: PlanRecord, live_event: dict[str, Any], **clients: Any
 ) -> dict[str, Any]:
     """Adapt a saved plan through the main graph and copy the result onto the record."""
+    conversation = {"conversation_id": uuid.uuid4().hex}
+    request = message(conversation, Performative.REQUEST, TRAVELLER, REPLANNER, live_event)
     out = await build_main_graph(**clients).ainvoke(
         {
             "intent": Intent.LIVE.value,
@@ -134,15 +145,19 @@ async def _run_live(
             "locked_ids": record.locked_ids or [],
             "excluded_poi_ids": record.excluded_poi_ids or [],
             "live_event": live_event,
+            **conversation,
+            "messages": [request],
         }
     )
+    record.messages = [*(record.messages or []), *out.get("messages", [])]
     record.trip_config = out.get("trip_config", record.trip_config)
     record.steps = out.get("plan_steps", [])
     record.context = out.get("context", {})
     record.travel_matrix_min = out.get("travel_matrix_min", [])
     record.excluded_poi_ids = out.get("excluded_poi_ids", [])
-    record.is_valid = bool(out.get("is_valid", True))
-    record.validation_errors = list(out.get("validation_errors", []))
+    # A refused request leaves the plan, and so its validity, as they were.
+    record.is_valid = bool(out.get("is_valid", record.is_valid))
+    record.validation_errors = list(out.get("validation_errors", record.validation_errors or []))
     return out
 
 
@@ -173,6 +188,14 @@ async def generate_plan(
         "locked_ids": payload.locked_ids,
         "scores_by_id": payload.scores_by_id,
     }
+    plan_id = str(uuid.uuid4())
+    state["conversation_id"] = plan_id
+    state["messages"] = [
+        message(
+            state, Performative.REQUEST, TRAVELLER, GUARDIAN, {"action": "lock", "poi_id": poi_id}
+        )
+        for poi_id in payload.locked_ids
+    ]
     if profile is not None:
         state["profile"] = profile.profile.model_dump(mode="json")
         state["active_swipe_feedback"] = profile.active_swipe_feedback
@@ -188,7 +211,6 @@ async def generate_plan(
     except ValidationError as exc:  # raised by trip intake and ranking
         raise HTTPException(422, f"Invalid trip or POI data: {exc.errors()[0]['msg']}") from exc
 
-    plan_id = str(uuid.uuid4())
     record = PlanRecord(
         id=plan_id,
         user_id=payload.user_id,
@@ -198,7 +220,8 @@ async def generate_plan(
         pois=out.get("pois", []),
         scores_by_id=out.get("scores_by_id", {}),
         travel_matrix_min=out.get("travel_matrix_min", []),
-        locked_ids=payload.locked_ids,
+        locked_ids=out.get("locked_ids", payload.locked_ids),
+        messages=out.get("messages", []),
         excluded_poi_ids=out.get("excluded_poi_ids", []),
         steps=out.get("plan_steps", []),
         context=out.get("context", {}),
@@ -315,7 +338,7 @@ async def replan(
 
     out = await _run_live(
         record,
-        payload.model_dump(exclude_none=True),
+        payload.model_dump(exclude_none=True, exclude_unset=True),
         prim_client=prim_client,
         weather_client=weather_client,
         llm_client=llm_client,
@@ -360,6 +383,21 @@ async def update_steps_and_recalculate(
     db.commit()
     db.refresh(record)
     return _record_to_response(record, errors=list(out.get("errors", [])))
+
+
+@router.get("/{plan_id}/messages")
+def get_plan_messages(
+    plan_id: str,
+    db: Annotated[Session, Depends(get_db)],
+    format: Literal["json", "text"] = "json",
+) -> Response:
+    """The messages the agents exchanged about this plan (``format=text`` to read)."""
+    record = db.get(PlanRecord, plan_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Plan not found")
+    if format == "text":
+        return Response(format_log(record.messages or []), media_type="text/plain; charset=utf-8")
+    return JSONResponse(record.messages or [])
 
 
 @router.get("/{plan_id}/export.ics")

@@ -8,6 +8,16 @@ scores never override it.
 from typing import Any
 
 from optimization.constraints import check_dietary_and_pmr
+from shared.messaging import (
+    GUARDIAN,
+    PLANNER,
+    RECOMMENDER,
+    TRAVELLER,
+    Performative,
+    inbox,
+    message,
+    posted,
+)
 
 
 def constraint_guardian_node(state: dict[str, Any]) -> dict[str, Any]:
@@ -40,4 +50,34 @@ def constraint_guardian_node(state: dict[str, Any]) -> dict[str, Any]:
             vetoed.append({"poi_id": poi_id, "name": poi.get("name"), "reasons": reasons})
         else:
             accepted.append(poi)
-    return {"pois": accepted, "vetoed": vetoed}
+    # The traveller's lock requests are answered one by one: a rule outranks a wish.
+    requests = {
+        m["content"].get("poi_id"): m
+        for m in inbox(state, GUARDIAN, Performative.REQUEST)
+        if m["content"].get("action") == "lock"
+    }
+    refused = {v["poi_id"]: v["reasons"] for v in vetoed if v["poi_id"] in locked}
+    replies = [
+        message(
+            state,
+            Performative.REFUSE if poi_id in refused else Performative.AGREE,
+            GUARDIAN,
+            TRAVELLER,
+            {"poi_id": poi_id, **({"reasons": refused[poi_id]} if poi_id in refused else {})},
+            reply_to=requests.get(poi_id),
+        )
+        for poi_id in state.get("locked_ids") or []
+    ]
+    report = message(
+        state,
+        Performative.INFORM,
+        GUARDIAN,
+        RECOMMENDER if state.get("profile") else PLANNER,
+        {"accepted": len(accepted), "vetoed": [v["poi_id"] for v in vetoed]},
+    )
+    return {
+        "pois": accepted,
+        "vetoed": vetoed,
+        "locked_ids": [x for x in state.get("locked_ids") or [] if str(x) not in refused],
+        "messages": posted(state, *replies, report),
+    }

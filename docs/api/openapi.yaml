@@ -217,6 +217,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /plan/{plan_id}/messages:
+    get:
+      tags:
+      - plan
+      summary: Get Plan Messages
+      description: The messages the agents exchanged about this plan (``format=text``
+        to read).
+      operationId: get_plan_messages_plan__plan_id__messages_get
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Plan Id
+      - name: format
+        in: query
+        required: false
+        schema:
+          enum:
+          - json
+          - text
+          type: string
+          default: json
+          title: Format
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /plan/{plan_id}/export.ics:
     get:
       tags:
