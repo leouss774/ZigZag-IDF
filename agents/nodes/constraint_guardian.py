@@ -57,6 +57,9 @@ def constraint_guardian_node(state: dict[str, Any]) -> dict[str, Any]:
         if m["content"].get("action") == "lock"
     }
     refused = {v["poi_id"]: v["reasons"] for v in vetoed if v["poi_id"] in locked}
+    # A place that is not a candidate cannot be checked, so it cannot be promised.
+    known = {str(p.get("id")) for p in pois}
+    refused |= {x: ["not among the places found for these rules"] for x in locked - known}
     replies = [
         message(
             state,

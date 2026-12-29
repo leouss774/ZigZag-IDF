@@ -6,6 +6,9 @@ import type { components } from './schema';
 
 type Schemas = components['schemas'];
 export type Card = Schemas['Card'];
+export type SimulationInput = Schemas['SimulationInput'];
+export type SimulationResult = Schemas['SimulationResult'];
+export type SimulatedDay = Schemas['Day'];
 export type ProfileResponse = Schemas['ProfileResponse'];
 export type QuestionnaireView = Schemas['QuestionnaireView'];
 export type QuestionView = Schemas['QuestionView'];
@@ -72,6 +75,8 @@ export function createApiClient(
           trip_config: tripConfig,
         })
       ).cards,
+
+    simulate: (input: SimulationInput) => request<SimulationResult>('POST', '/simulations', input),
 
     swipe: async (event: SwipeRequest): Promise<ProfileResponse> => {
       for (let attempt = 0; ; attempt += 1) {

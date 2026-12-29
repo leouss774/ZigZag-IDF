@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.app.api import cards, mcp, plan, profile, transport
+from backend.app.api import cards, mcp, plan, profile, simulation, transport
 from backend.app.api.errors import Problem, install_error_handlers
 from backend.app.api.security import require_api_key
 from backend.app.config import settings
@@ -30,6 +30,7 @@ for router in (
     cards.router,
     transport.router,
     mcp.router,
+    simulation.router,
 ):
     v1.include_router(router)
 app.include_router(v1)

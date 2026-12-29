@@ -22,6 +22,7 @@ export function card(id: string, tags: string[] = ['quiet']): Card {
 
 export function fakeApi(overrides: Partial<ApiClient> = {}): jest.Mocked<ApiClient> {
   return {
+    simulate: jest.fn(),
     getQuestionnaire: jest.fn().mockResolvedValue(questionnaire),
     createProfile: jest.fn().mockResolvedValue({
       profile: { profile_id: 'profile-1', traits: {} },

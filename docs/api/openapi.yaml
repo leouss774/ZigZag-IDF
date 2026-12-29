@@ -872,6 +872,41 @@ paths:
                 $ref: '#/components/schemas/Problem'
       security:
       - APIKeyHeader: []
+  /v1/simulations:
+    post:
+      tags:
+      - simulations
+      summary: Run Simulation
+      description: Plan a synthetic traveller's day, change something, and compare
+        the KPIs.
+      operationId: run_simulation_v1_simulations_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulationInput'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulationResult'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - APIKeyHeader: []
   /health:
     get:
       tags:
@@ -890,6 +925,27 @@ paths:
                 title: Response Health Health Get
 components:
   schemas:
+    AgentExchange:
+      properties:
+        sender:
+          type: string
+          title: Sender
+        receiver:
+          type: string
+          title: Receiver
+        performative:
+          type: string
+          title: Performative
+        summary:
+          type: string
+          title: Summary
+      type: object
+      required:
+      - sender
+      - receiver
+      - performative
+      - summary
+      title: AgentExchange
     Archetype:
       type: string
       enum:
@@ -927,6 +983,20 @@ components:
       required:
       - poi
       title: Card
+    Day:
+      properties:
+        steps:
+          items:
+            $ref: '#/components/schemas/SimulatedStep'
+          type: array
+          title: Steps
+        metrics:
+          $ref: '#/components/schemas/Metrics'
+      type: object
+      required:
+      - steps
+      - metrics
+      title: Day
     DeckRequest:
       properties:
         profile_id:
@@ -1006,6 +1076,54 @@ components:
       - duration_minutes
       title: JourneyResult
       description: Grounded journey estimate returned by PRIM or fallback layers.
+    Metrics:
+      properties:
+        feasible:
+          type: boolean
+          title: Feasible
+        violations:
+          type: integer
+          title: Violations
+        places:
+          type: integer
+          title: Places
+        mean_affinity:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Mean Affinity
+        travel_minutes:
+          type: integer
+          title: Travel Minutes
+        cost_eur:
+          type: number
+          title: Cost Eur
+        outdoor_visits:
+          type: integer
+          title: Outdoor Visits
+        vetoed:
+          type: integer
+          title: Vetoed
+        messages:
+          type: integer
+          title: Messages
+        latency_s:
+          type: number
+          title: Latency S
+      type: object
+      required:
+      - feasible
+      - violations
+      - places
+      - mean_affinity
+      - travel_minutes
+      - cost_eur
+      - outdoor_visits
+      - vetoed
+      - messages
+      - latency_s
+      title: Metrics
+      description: The KPIs of one day. ``None`` means there was nothing to measure.
     POI:
       properties:
         id:
@@ -1314,6 +1432,130 @@ components:
       - type
       title: ReplanRequest
       description: Live disruption trigger to adapt an existing itinerary.
+    SimulatedStep:
+      properties:
+        poi_id:
+          type: string
+          title: Poi Id
+        name:
+          type: string
+          title: Name
+        category:
+          type: string
+          title: Category
+        start_time:
+          type: string
+          title: Start Time
+        end_time:
+          type: string
+          title: End Time
+        travel_minutes:
+          type: integer
+          title: Travel Minutes
+        price_eur:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Price Eur
+        outdoor:
+          type: boolean
+          title: Outdoor
+          default: false
+      type: object
+      required:
+      - poi_id
+      - name
+      - category
+      - start_time
+      - end_time
+      - travel_minutes
+      title: SimulatedStep
+    SimulationInput:
+      properties:
+        traveller:
+          type: string
+          enum:
+          - sofia
+          - hiroshi_aiko
+          - famille_martin
+          - karim
+          title: Traveller
+          default: sofia
+        start:
+          type: string
+          enum:
+          - central_paris
+          - montmartre
+          - la_defense
+          title: Start
+          default: central_paris
+        budget_eur:
+          anyOf:
+          - type: number
+            maximum: 1000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Budget Eur
+        reduced_mobility:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Reduced Mobility
+        vegetarian:
+          type: boolean
+          title: Vegetarian
+          default: false
+        insist:
+          type: boolean
+          title: Insist
+          default: false
+        event:
+          type: string
+          enum:
+          - none
+          - rain
+          - closure
+          - disruption
+          - delay
+          title: Event
+          default: none
+      type: object
+      title: SimulationInput
+      description: What the person running the simulation can change.
+    SimulationResult:
+      properties:
+        before:
+          $ref: '#/components/schemas/Day'
+        after:
+          $ref: '#/components/schemas/Day'
+        refusal:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Refusal
+        added:
+          items:
+            type: string
+          type: array
+          title: Added
+        removed:
+          items:
+            type: string
+          type: array
+          title: Removed
+        conversation:
+          items:
+            $ref: '#/components/schemas/AgentExchange'
+          type: array
+          title: Conversation
+      type: object
+      required:
+      - before
+      - after
+      - added
+      - removed
+      - conversation
+      title: SimulationResult
     StepsUpdateRequest:
       properties:
         locked_ids:

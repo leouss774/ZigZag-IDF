@@ -11,11 +11,21 @@ type Props = {
   navLabel: string;
   steps: readonly Step[];
   activeStep: string;
+  /** Extra header controls, such as the switch between the app and the simulation. */
+  actions?: ReactNode;
   children: ReactNode;
 };
 
 /** Page frame: navy top bar with the brand and journey steps, then the main content. */
-export function AppShell({ appName, tagline, navLabel, steps, activeStep, children }: Props) {
+export function AppShell({
+  appName,
+  tagline,
+  navLabel,
+  steps,
+  activeStep,
+  actions,
+  children,
+}: Props) {
   const activeIndex = steps.findIndex((step) => step.key === activeStep);
   return (
     <View style={styles.root}>
@@ -30,6 +40,7 @@ export function AppShell({ appName, tagline, navLabel, steps, activeStep, childr
               <Text style={styles.tagline}>{tagline}</Text>
             </View>
           </View>
+          {actions}
           <View role="navigation" accessibilityLabel={navLabel} style={styles.steps}>
             {steps.map((step, i) => {
               const state = i < activeIndex ? 'done' : i === activeIndex ? 'active' : 'todo';

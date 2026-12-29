@@ -6,6 +6,7 @@ const fr = {
     tagline: 'Vos sorties en Île-de-France, à votre image',
     nav: 'Étapes',
     steps: { profile: 'Votre profil', discover: 'Découverte' },
+    back: "Retour à l'application",
   },
   loading: 'Chargement…',
   retry: 'Réessayer',
@@ -59,6 +60,8 @@ const fr = {
     viewpoint: 'Point de vue',
     activity: 'Activité',
     market_shopping: 'Marché et boutiques',
+    restaurant: 'Restaurant',
+    cafe_bakery: 'Café et boulangerie',
   } as Record<string, string>,
   tags: {
     less_touristy: 'Hors des sentiers battus',
@@ -79,6 +82,7 @@ const en: Strings = {
     tagline: 'Outings in Île-de-France that suit you',
     nav: 'Steps',
     steps: { profile: 'Your profile', discover: 'Discover' },
+    back: 'Back to the app',
   },
   loading: 'Loading…',
   retry: 'Retry',
@@ -122,6 +126,8 @@ const en: Strings = {
     viewpoint: 'Viewpoint',
     activity: 'Activity',
     market_shopping: 'Market and shops',
+    restaurant: 'Restaurant',
+    cafe_bakery: 'Café and bakery',
   },
   tags: {
     less_touristy: 'Off the beaten track',

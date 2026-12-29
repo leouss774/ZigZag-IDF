@@ -356,6 +356,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/simulations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Simulation
+         * @description Plan a synthetic traveller's day, change something, and compare the KPIs.
+         */
+        post: operations["run_simulation_v1_simulations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -377,6 +397,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AgentExchange */
+        AgentExchange: {
+            /** Sender */
+            sender: string;
+            /** Receiver */
+            receiver: string;
+            /** Performative */
+            performative: string;
+            /** Summary */
+            summary: string;
+        };
         /**
          * Archetype
          * @enum {string}
@@ -399,6 +430,12 @@ export interface components {
             affinity_score?: number | null;
             /** Matched Traits */
             matched_traits?: components["schemas"]["Trait"][];
+        };
+        /** Day */
+        Day: {
+            /** Steps */
+            steps: components["schemas"]["SimulatedStep"][];
+            metrics: components["schemas"]["Metrics"];
         };
         /** DeckRequest */
         DeckRequest: {
@@ -462,6 +499,32 @@ export interface components {
              * Format: date-time
              */
             last_verified?: string;
+        };
+        /**
+         * Metrics
+         * @description The KPIs of one day. ``None`` means there was nothing to measure.
+         */
+        Metrics: {
+            /** Feasible */
+            feasible: boolean;
+            /** Violations */
+            violations: number;
+            /** Places */
+            places: number;
+            /** Mean Affinity */
+            mean_affinity: number | null;
+            /** Travel Minutes */
+            travel_minutes: number;
+            /** Cost Eur */
+            cost_eur: number;
+            /** Outdoor Visits */
+            outdoor_visits: number;
+            /** Vetoed */
+            vetoed: number;
+            /** Messages */
+            messages: number;
+            /** Latency S */
+            latency_s: number;
         };
         /** POI */
         POI: {
@@ -662,6 +725,79 @@ export interface components {
              * @default 1.5
              */
             slowdown: number;
+        };
+        /** SimulatedStep */
+        SimulatedStep: {
+            /** Poi Id */
+            poi_id: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Start Time */
+            start_time: string;
+            /** End Time */
+            end_time: string;
+            /** Travel Minutes */
+            travel_minutes: number;
+            /** Price Eur */
+            price_eur?: number | null;
+            /**
+             * Outdoor
+             * @default false
+             */
+            outdoor: boolean;
+        };
+        /**
+         * SimulationInput
+         * @description What the person running the simulation can change.
+         */
+        SimulationInput: {
+            /**
+             * Traveller
+             * @default sofia
+             * @enum {string}
+             */
+            traveller: "sofia" | "hiroshi_aiko" | "famille_martin" | "karim";
+            /**
+             * Start
+             * @default central_paris
+             * @enum {string}
+             */
+            start: "central_paris" | "montmartre" | "la_defense";
+            /** Budget Eur */
+            budget_eur?: number | null;
+            /** Reduced Mobility */
+            reduced_mobility?: boolean | null;
+            /**
+             * Vegetarian
+             * @default false
+             */
+            vegetarian: boolean;
+            /**
+             * Insist
+             * @default false
+             */
+            insist: boolean;
+            /**
+             * Event
+             * @default none
+             * @enum {string}
+             */
+            event: "none" | "rain" | "closure" | "disruption" | "delay";
+        };
+        /** SimulationResult */
+        SimulationResult: {
+            before: components["schemas"]["Day"];
+            after: components["schemas"]["Day"];
+            /** Refusal */
+            refusal?: string | null;
+            /** Added */
+            added: string[];
+            /** Removed */
+            removed: string[];
+            /** Conversation */
+            conversation: components["schemas"]["AgentExchange"][];
         };
         /**
          * StepsUpdateRequest
@@ -1569,6 +1705,48 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    run_simulation_v1_simulations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulationInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationResult"];
                 };
             };
             /** @description Unauthorized */
